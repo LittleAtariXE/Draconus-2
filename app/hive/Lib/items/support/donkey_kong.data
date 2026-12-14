@@ -1,0 +1,70 @@
+#!name##DonkeyKong
+#!itemType##support
+#!info##A module for hiding files in C code (primarily DLLs). It splits the file into multiple variables and then reassembles them into a single file.
+#!lang##c
+#!typeAccept##dll
+#!modProcess##BUILD_CODE
+#!modName##donkey_kong.c
+#!addNameComp##True
+#!fileType##rmod
+#!inFile##Donkey_Kong_H##donkey_kong.h
+#!payloadSpace##DKONG_dll##Dll payload
+#!chainTOOL##_DKONG##DonkeyKong##DKONG_dll##10##1024
+
+#include "donkey_kong.h"
+
+#include <string.h>
+#include <stdlib.h>
+
+#include <stdio.h>
+
+static void dkong_clear(pDONKEY_KONG_CONF dk_conf) {
+    free(dk_conf->ready_data);
+    free(dk_conf);
+}
+
+static void dkong_decode_data(pDONKEY_KONG_CONF dk_conf) {
+    int key_id = 0;
+    int part_id = 0;
+    uint32_t data_id = 0;
+    while (dk_conf->donkey_data[part_id] != 0) {
+        for (uint32_t i=0; i < dk_conf->donkey_part_size[part_id]; i++) {
+            if (key_id == dk_conf->dkey_size) {
+                key_id = 0;
+            }
+            dk_conf->ready_data[data_id] = dk_conf->donkey_data[part_id][i] ^ dk_conf->dkey[key_id];
+            key_id++;
+            data_id++;
+        }
+        part_id++;
+    }
+    dk_conf->ready_data_size = data_id;
+}
+
+static void dkong_unload(char *fpath, pDONKEY_KONG_CONF dk_conf) {
+    FILE *tar_file = fopen(fpath, "wb");
+    if (tar_file == NULL) {
+        return;
+    }
+    size_t data_write = fwrite(dk_conf->ready_data, sizeof(uint8_t), (size_t)dk_conf->ready_data_size, tar_file);
+    fclose(tar_file);
+}
+
+pDONKEY_KONG_CONF dkong_make_conf(uint8_t **dk_data, uint32_t dk_data_size, uint16_t *part_data_size, uint8_t *dkey, uint8_t dkey_size) {
+    pDONKEY_KONG_CONF dk_conf = malloc(sizeof(DONKEY_KONG_CONF));
+    memset(dk_conf, 0, sizeof(DONKEY_KONG_CONF));
+    dk_conf->donkey_data = dk_data;
+    dk_conf->donkey_data_size = dk_data_size;
+    dk_conf->donkey_part_size = part_data_size;
+    dk_conf->dkey = dkey;
+    dk_conf->dkey_size = dkey_size;
+    dk_conf->ready_data = malloc(dk_conf->donkey_data_size);
+    memset(dk_conf->ready_data, 0, dk_conf->donkey_data_size);
+    dk_conf->ready_data_size = 0;
+    dk_conf->Clear = dkong_clear;
+    dk_conf->Process = dkong_decode_data;
+    dk_conf->Unload = dkong_unload;
+    return dk_conf;
+}
+
+

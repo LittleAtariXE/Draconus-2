@@ -15,7 +15,7 @@ class MasterRaw:
         self.RWB = self.WC.RWB
         self.options = worm_options
         self.VAR = variables
-        self.SEPARATE_MODULES_TYPE = ["lib", "dll"]
+        self.SEPARATE_MODULES_TYPE = ["lib", "dll", "rmod"]
 
         self.getRawChild = self.RWB.wormGetChild
 
@@ -51,6 +51,7 @@ class MasterRaw:
         self.worm_list_DLL = self.worm_split["dll"]
         self.worm_list_MASTER = self.worm_split["master"]
         self.worm_list_PAYLOAD = self.worm_split["payload"]
+        self.worm_list_RMOD = self.worm_split["rmod"]
 
         self.worm_MASTER = self.worm_list_MASTER[-1]
 
@@ -59,7 +60,7 @@ class MasterRaw:
         self.worm_icon_fpath = self.RWB.Icons.icon_fpath
 
         # Special options, Flags
-        self.FLAG_NO_COMPILE = self.options.get("FLAG_NO_COMPILE")
+        self._FLAG_NO_COMPILE = self.options.get("FLAG_NO_COMPILE")
         self.FLAG_BUILD_SHELLCODE_PAYLOAD = self.options.get("BUILD_SHELLCODE_PAYLOAD")
         self.FLAG_BUILD_SHELLCODE_FOOD = self.options.get("BUILD_SHELLCODE_FOOD")
         self.EXTRA_MODULE_INFO = self.options.get("MODULE_INFO", "")
@@ -69,12 +70,18 @@ class MasterRaw:
         ### UPDATE ALL RAW_EXE
         self.updateRawExe()
 
+    @property
+    def FLAG_NO_COMPILE(self) -> bool:
+        if self._FLAG_NO_COMPILE:
+            return True
+        return self.RWB.RAW.master_worm.FLAG_no_compiler
 
     @property
     def allRawExe(self) -> list:
         rw = self.worm_list_MASTER
         rw.extend(self.worm_list_LIB)
         rw.extend(self.worm_list_DLL)
+        rw.extend(self.worm_list_RMOD)
         return rw
 
     @property
@@ -97,6 +104,8 @@ class MasterRaw:
             return "dll"
         elif module.fileType == "lib":
             return "lib"
+        elif module.fileType == "rmod":
+            return ""
         else:
             return "exe"
         
@@ -104,6 +113,7 @@ class MasterRaw:
         worm = {}
         worm["lib"] = []
         worm["dll"] = []
+        worm["rmod"] = []
         worm["master"] = []
         worm["payload"] = []
         mod_used = []
@@ -122,6 +132,9 @@ class MasterRaw:
                         case "dll":
                             raw = RawExe(self.WC, self, mod, "dll", "dll")
                             worm["dll"].append(raw)
+                        case "rmod":
+                            raw = RawExe(self.WC, self, mod, "rmod", "")
+                            worm["rmod"].append(raw)
 
         # check for payload
         # for pname, item in self.RWB.RAW._payloads.items():
@@ -149,6 +162,8 @@ class MasterRaw:
             lib = self._getChild(lib)
         for dll in raw_split["dll"]:
             dll = self._getChild(dll)
+        for rmod in raw_split["rmod"]:
+            rmod = self._getChild(rmod)
         for master in raw_split["master"]:
             master = self._getChild(master)
         return raw_split
@@ -159,6 +174,7 @@ class MasterRaw:
         worm["dll"] = self._prepareDynamicLib(raw_split["dll"])
         worm["master"] = self._prepareMasterWorm(raw_split["master"])
         worm["payload"] = self._preparePayloads(raw_split["payload"])
+        worm["rmod"] = self._prepareStaticLib(raw_split["rmod"])
         return worm
     
     def _prepareStaticLib(self, raw_exe_list: list) -> list:

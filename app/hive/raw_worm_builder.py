@@ -1,21 +1,28 @@
 from __future__ import annotations
 from typing import Union, TYPE_CHECKING
 
+import os
+
 from .Lib.src.raw_item_constructor import RawItemConstructor
 from .mods.icons import Icons
 from .raw_worm import RawWorm
+from .Lib.src.items_src.raw_mod_info import RawModuleInfo
+from .Lib.src.items_src.raw_lib_item import RawLibItem
+from .Lib.src.items_src.raw_out_payload import RawOutBinItem
 
 if TYPE_CHECKING:
     from .Lib.src.items_src.raw_lib_item import RawLibItem
     from .Lib.src.payload_variable import PayloadVariable
+    from .queen import Queen
 
 
 class RawWormBuilder:
-    def __init__(self, queen: object, library: object):
+    def __init__(self, queen: Queen, library: object):
         self.name = "RawWormBuilder"
         self.queen = queen
         self.msg = self.queen.msg
         self.library = library
+        self.conf = self.queen.conf
         self.getLibItem = self.library.getLibItem
         self.raw_constructor = RawItemConstructor(self.queen)
         self.Icons = Icons(self.queen.DIR_ICONS)
@@ -85,10 +92,18 @@ class RawWormBuilder:
         
     
     def Add(self, module_type: str, module_name: str, target: str = None) -> None:
+        if module_name.startswith("$"):
+            self.addOutsidePayload(module_name[1:], target)
+            return
         pre_item = self.getLibItem(module_type, module_name)
         if not pre_item:
             return
         self.addWormItem(pre_item, target)
+    
+    
+        
+
+
     
     def addWormItem(self, raw_info: object, target: Union[str, object] = None) -> None:
         if not self.RAW.master_worm and raw_info.itemType != "worm":
@@ -176,6 +191,9 @@ class RawWormBuilder:
         self.RAW.master_worm = master
         self.msg("msg", f"Add master worm: '{master.name}' successfull.", sender=self.name)
         self.check_depediences(master)
+        if self.RAW.master_worm.setIcon:
+            self.msg("msg", f"Template have default icon: {self.RAW.master_worm.setIcon}", sender=self.name)
+            self.setIcon(self.RAW.master_worm.setIcon)
     
     def addWormProcess(self, raw_info: Union[str, object], target: object = None) -> None:
         if isinstance(raw_info, str):
@@ -184,10 +202,22 @@ class RawWormBuilder:
         target.Wprocess = wproc
         self.msg("msg", f"Set Process '{wproc.name}' to '{target.name}' successfull.", sender=self.name)
         self.check_depediences(wproc)
+    
+    def _addWormModuleCheckDll(self, raw_info: object) -> object:
+        if "dll" in raw_info.hiveType:
+            for mod in self.RAW.allMods:
+                if "dll" in mod.typeAccept:
+                    return mod
+        return self.RAW.master_worm
+
         
     def addWormModule(self, raw_info: object, target: str = None, force_add: bool = False, is_support: bool = False) -> None:
+        # if not target:
+        #     target = self.RAW.master_worm
+        # else:
+        #     target = self.get_target(target)
         if not target:
-            target = self.RAW.master_worm
+            target = self._addWormModuleCheckDll(raw_info)
         else:
             target = self.get_target(target)
         if not target:
@@ -299,6 +329,41 @@ class RawWormBuilder:
         self.msg("msg", f"Add payload: '{payload.name}' to '{payload.owner.name}' successfull.", sender=self.name)
         self.check_depediences(payload, target.name)
 
+    def addOutsidePayload(self, payload_name: str, target: Union[str, object, None]) -> None:
+        if not self.RAW.master_worm:
+            self.msg("error", "[!!] ERROR: First you need add worm (Master Template Worm) [!!]", sender=self.name)
+            return
+        ppath = os.path.join(self.conf.DIR_INPUT, payload_name)
+        if not os.path.exists(ppath):
+            self.msg("error", f"[!!] ERROR: File: {ppath} does not exist. [!!]", sender=self.name)
+            return
+        if len(self.RAW.payloads) == 0:
+            self.msg("error", f"[!!] ERROR: Worm and any module don't have space for payload. [!!]", sender=self.name)
+            return
+        if not target:
+            target = self._get_payload_target()
+        elif isinstance(target, str):
+            target = self.RAW.payloads.get(target)
+            if not target:
+                self.msg("error", "[!!] ERROR: Target module does not exists [!!]", sender=self.name)
+                return
+
+        raw_mod = RawModuleInfo("")
+
+        raw_mod = RawLibItem(raw_mod)
+        raw_mod = RawOutBinItem(raw_mod, ppath)
+        raw_mod.name = payload_name
+        raw_mod.binType = True
+        raw_mod.FLAG_bin = True
+        raw_mod.info = f"My Payload: {ppath}"
+        raw_mod.owner = target.owner
+        raw_mod.modProcess.append("EMPTY")
+        raw_mod.modProcess.append("OUT_PAYLOAD")
+        raw_mod.itemType = "payload"
+        raw_mod.payloadCodeWrite = False
+        target.addModule(raw_mod)
+        self.RAW._payloads[target.name] = raw_mod
+        self.msg("msg", f"Add payload: '{raw_mod.name}' to '{raw_mod.owner.name}' successfull.", sender=self.name)
 
     def addFood(self, var_name: str, food_name: str, target: Union[str, object]) -> None:
         vname = self.RAW.checkFood(var_name)
@@ -507,6 +572,11 @@ class RawWormBuilder:
         self.msg("msg", "<< PySM >> - A module written in Python containing standard libraries.", sender=self.name, no_separator=True)
         self.msg("msg", "<< PyExM >> - Module written in Python requiring additional libraries from PIP.", sender=self.name, no_separator=True)
         self.msg("msg", "<< PySh >> - Python code obfuscation.", sender=self.name, no_separator=True)
+        self.msg("msg", "<< EXE >> - The output file is an executable file.", sender=self.name, no_separator=True)
+        self.msg("msg", "<< ZIP >> - The output file is an ZIP archive.", sender=self.name, no_separator=True)
+        self.msg("msg", "Accepted Items Tags:", sender=self.name, no_separator=True)
+        self.msg("msg", "<< dll >> - Module / Worm accepted payload / module as 'dll files'.", sender=self.name, no_separator=True)
+        self.msg("msg", "<< RcExe >> - Module / Worm accepted Resource Script.", sender=self.name, no_separator=True)
         
     def correct_tags(self, tag_list: list) -> str:
         tag = ""
@@ -545,6 +615,21 @@ class RawWormBuilder:
         tab["width"] = self.CONSOLE_SCR["2c"]
         self.msg("msg", tab, mtypes="table", sender=self.name, no_separator=True)
         print("\n")
+    
+    def showVariable(self, var_name: str) -> None:
+        var = self.RAW.variables.get(var_name)
+        if not var:
+            self.msg("error", f"ERROR: Variable: {var_name} not exist.", sender=self.name)
+            return
+        tab = {}
+        tab["headers"] = []
+        tab["data"] = []
+        tab["data"].append(["Variable Name:", var_name])
+        tab["data"].append(["Owner:", var.show_owner()])
+        tab["data"].append(["Description:", var.info])
+        tab["data"].append(["Value:", self.RAW.variables[var_name].value])
+        tab["width"] = self.CONSOLE_SCR["2c"]
+        self.msg("msg", tab, mtypes="table", sender=self.name, no_separator=True)
     
     def showVariables(self, no_separator: bool = False) -> None:
         tab = {}

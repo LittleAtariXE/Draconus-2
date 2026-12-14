@@ -1,0 +1,181 @@
+#!name##Contra
+#!itemType##support
+#!info##A module for hiding files in C code (primarily DLLs). It splits the file into multiple functions and then reassembles them into a single file.
+#!lang##c
+#!typeAccept##dll
+#!modProcess##BUILD_CODE
+#!modName##contra.c
+#!addNameComp##True
+#!fileType##rmod
+#!inFile##Contra_H##contra.h
+#!payloadSpace##CON_dll##Dll payload
+#!chainTOOL##_CGOBLIN##BinGoblin##CON_dll##CONTRA##1024,48
+
+
+#include "contra.h"
+
+
+static void contra_part_data_clear(pCONTRA_PART_DATA cpdata) {
+    if (cpdata->data != NULL) {
+        free(cpdata->data);
+    }
+    free(cpdata);
+}
+
+static uint16_t* contra_part_make_buffer(uint16_t buff_size) {
+    uint16_t *buff = malloc(buff_size);
+    memset(buff, 0, buff_size);
+    return buff;
+}
+
+static void contra_storage_clear(pCONTRA_STORAGE cstore) {
+    pCONTRA_PART_DATA cpdata;
+    for (int i=0; i<cstore->enc_data_size; i++) {
+        if (cstore->enc_data[i] == NULL) {
+            break;
+        }
+        cpdata = cstore->enc_data[i];
+        cpdata->clear(cpdata);
+    }
+    if (cstore->data != NULL) {
+        free(cstore->data);
+    }
+    if (cstore->raw_data != NULL) {
+        free(cstore->raw_data);
+    }
+    free(cstore);
+}
+
+pCONTRA_PART_DATA contra_MakePartData(void) {
+    pCONTRA_PART_DATA cpdata = malloc(sizeof(CONTRA_PART_DATA));
+    memset(cpdata, 0, sizeof(CONTRA_PART_DATA));
+    cpdata->data = NULL;
+    cpdata->clear = contra_part_data_clear;
+    cpdata->make_buff = contra_part_make_buffer;
+    return cpdata;
+}
+
+static void contra_eat_func_data(CONTRA_PFUNC func_data, pCONTRA_STORAGE cstore) {
+    pCONTRA_PART_DATA cpdata = func_data();
+    cstore->enc_data[cstore->enc_data_id] = cpdata;
+    cstore->enc_data_id++;
+    cstore->data_size = cstore->data_size + cpdata->e_size;
+}
+
+static void contra_decode_data(pCONTRA_STORAGE cstore, uint16_t *ekey) {
+    cstore->data = malloc(cstore->data_size);
+    memset(cstore->data, 0, cstore->data_size);
+    int key_id = 0;
+    pCONTRA_PART_DATA cpdata;
+    for (int i=0; i<cstore->enc_data_size; i++) {
+        if (cstore->enc_data[i] == NULL) {
+            break;
+        }
+        cpdata = cstore->enc_data[i];
+        for (int x=0; x<cpdata->e_size; x++) {
+            if (ekey[key_id] == 0) {
+                key_id = 0;
+            }
+            if (cstore->data_id == cstore->data_size) {
+                break;
+            }
+            cstore->data[cstore->data_id] = (unsigned char)(cpdata->data[x] - ekey[key_id]);
+            cstore->data_id++;
+            key_id++;
+        }
+    }
+}
+
+pCONTRA_STORAGE contra_BuildStorage(CONTRA_ST_FUNC unload_function) {
+    pCONTRA_STORAGE cstore = contra_MakeEmptyStorage();
+    unload_function(cstore);
+    return cstore;
+}
+
+static void contra_reset_storage(pCONTRA_STORAGE cstore) {
+    if (cstore->data != NULL) {
+        free(cstore->data);
+    }
+    cstore->data_id = 0;
+}
+
+static uint16_t contra_unload_storage(pCONTRA_STORAGE cstore, char *file_path, uint16_t *ekey) {
+    cstore->decode(cstore, ekey);
+    FILE *tar_file = fopen(file_path, "wb");
+    if (tar_file == NULL) {
+        return 0;
+    }
+    size_t writes = fwrite(cstore->data, sizeof(char), cstore->data_size, tar_file);
+    fclose(tar_file);
+    return (uint16_t)writes;
+}
+
+void contra_merge_encode_data(pCONTRA_STORAGE cstore) {
+    cstore->raw_data_esize = cstore->data_size;
+    cstore->raw_data_bsize = cstore->raw_data_esize * sizeof(uint16_t);
+    cstore->raw_data = malloc(cstore->raw_data_bsize);
+    memset(cstore->raw_data, 0, cstore->raw_data_bsize);
+    uint16_t raw_id = 0;
+    pCONTRA_PART_DATA cpdata = NULL;
+    for (int i=0; i<cstore->enc_data_size; i++) {
+        if (cstore->enc_data[i] == NULL) {
+            break;
+        }
+        cpdata = cstore->enc_data[i];
+        memcpy((uint8_t*)cstore->raw_data + raw_id, cpdata->data, cpdata->data_size);
+        raw_id = raw_id + cpdata->data_size;
+    }
+}
+
+pCONTRA_STORAGE contra_MakeEmptyStorage(void) {
+    pCONTRA_STORAGE cstore = malloc(sizeof(CONTRA_STORAGE));
+    memset(cstore, 0, sizeof(CONTRA_STORAGE));
+    cstore->enc_data_size = CONTRA_FUNC_POINTER_SIZE;
+    cstore->data = NULL;
+    cstore->data_id = 0;
+    cstore->raw_data = NULL;
+    cstore->clear = contra_storage_clear;
+    cstore->eat_func = contra_eat_func_data;
+    cstore->decode = contra_decode_data;
+    cstore->unload = contra_unload_storage;
+    cstore->reset = contra_reset_storage;
+    cstore->merge_data = contra_merge_encode_data;
+    return cstore;
+}
+
+
+void contra_ShowData(pCONTRA_STORAGE cstore) {
+    int new_line = 15;
+    int cline = 0;
+    pCONTRA_PART_DATA cpdata;
+    printf("[*] CONTRA STORAGE: -- Encode Buffer -- [*]\n\n");
+    for (int i=0; i<cstore->enc_data_size; i++) {
+        if (cstore->enc_data[i] == NULL) {
+            break;
+        }
+        cpdata = cstore->enc_data[i];
+        printf("\n");
+        for (int x=0; x<cpdata->e_size; x++) {
+            if (cline == new_line) {
+                cline = 0;
+               // printf("\n");
+            }
+            printf("0x%2x ", cpdata->data[x]);
+            cline++;
+        }
+    }
+    printf("\n\n[*] -- END ENCODED DATA -- [*]\n");
+    printf("[*] ------------------------------------------------------ [*]\n");
+    printf("[*] CONTRA STORAGE: -- RAW BUFFER -- [*]\n");
+    cline = 0;
+    for (int i=0; i<cstore->data_size; i++) {
+        if (cline == 16) {
+            printf("\n");
+            cline = 0;
+        }
+        printf("0x%2x ", cstore->data[i]);
+        cline++;
+    }
+    printf("\n");
+    printf("[*] ------------------------------------------------------ [*]\n");   
+}

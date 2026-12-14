@@ -8,6 +8,7 @@ class RawLibItem:
         self.separator = raw_info_item.separator
         self.in_separator = raw_info_item.in_separator
         self._itemOwner = ItemOwner()
+        self._opt = raw_info_item._opt
 
       
 
@@ -57,6 +58,12 @@ class RawLibItem:
         # PY_MOD - Python 'hive module' - Without this tag, the module will not be added to "_PY_MODULE"
         #   fileType##DLL
         self.fileType = None
+
+        # The final file type (extension). If not selected, it will be determined based on the code language.
+        # exe, dll, zip etc.
+        # fileExt##[file_ext]
+        # ex: fileExt##zip
+        self.fileExt = None
 
         # Item is broken. Dont add to library. #    "FLAG_broken"
         self.FLAG_broken = False
@@ -244,6 +251,37 @@ class RawLibItem:
         # ex: preRT##Shadow_Base##buildTable##dt_text
         self.preRT = {}
 
+        ################# CHAIN TOOLS ############################################
+        # Specialized tools primarily for managing ready-made binary files.
+        # This tool is updated after every compilation. The tool is assigned to variables (VAR).
+        # OPTIONS:
+        # [target_module_name] can search for modules dynamically without specifying a name:
+        #       [_DLL] - It will use the first DLL module that is a child of the current module. Ex: chainTOOL##myDll##BinGoblin##_DLL##100
+        # chainTOOL##[new_var_name]##[tool_name]##[target_module_name]##[arg1]##[arg2] .... etc
+        self.chainTOOL = {}
+
+        ################### WORM TOOLS #################################
+        # Special tools that function like “modules,” except that they are added automatically, without a template or rendering.
+        # “WormTools” are assigned to variables.
+        #
+        # Assign WormTool to Variable:
+        # wormTool##[var_name]##[tool_name]
+        # ex: wormTool##_zipb##ZIP_BOMB
+        self.wormTool = {}
+
+        # SetArguments:
+        # wormToolA##[var_name]##[arg1]##[arg2]##[arg3] etc.
+        # ex: wormToolA##_zipb##128##16
+        self.wormToolArg = {}
+        
+        ##################################################################
+
+        # Set Icon
+        # Set default icon. (only master template)
+        # setIcon##[icon_name]
+        # ex: setIcon##jpg1.ico
+        self.setIcon = None
+
         
 
         ######## Other FLAG #############
@@ -252,6 +290,15 @@ class RawLibItem:
 
         # Module cannot be added to a worm. It has a different purpose.
         self.FLAG_no_worm = False
+
+        # A special type for handling binary files. #   'FLAG_bin'
+        # FLAG for imported binary objects. The module is not rendered, etc.
+        # FLAG_bin##True
+        self.FLAG_bin = False
+
+        # Do not use the compiler. The compiler will not be used for the template, nor for any child template.
+        # FLAG_no_compiler##True
+        self.FLAG_no_compiler = False
 
         #######################################################
         self.__raw_code = None

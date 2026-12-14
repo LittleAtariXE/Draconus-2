@@ -189,7 +189,7 @@ class Coder:
                 pvar[k] = out
         return pvar
 
-
+ 
 
     def buildVariable(self) -> dict:
         var = self._build_extra_var()
@@ -241,9 +241,16 @@ class Coder:
     def buildC_Code(self, raw_lib_item_list: list, work_output_dir: str, master_file_name: str) -> dict:
         c_code = C_Coder(self, work_output_dir)
         for rl in raw_lib_item_list:
+            # Check the “FLAG_bin” flag to determine whether the file is a binary and cannot be rendered.
+            if rl.FLAG_bin:
+                continue
             if rl.supportFileCodeName:
                 c_code.addCode(rl.raw_code, rl.supportFileCodeName)
             else:
+                if rl.modName:
+                    if not rl.modCompiler:
+                        c_code.addCode(rl.raw_code, rl.modName)
+                        continue
                 c_code.addCode(rl.raw_code, master_file_name)
         return c_code.raw_code
         

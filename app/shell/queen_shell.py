@@ -46,7 +46,7 @@ class QueenShell:
             self.pSort("icon [-option]", "Set icon to worm. See 'icon --help'")
             self.pSort("mods", "Show Draconus items in library.")
             self.pSort("show [type]", "Display all 'types' items in Library. Ex: 'show worm', 'show module'")
-            self.pSort("add [type] [name]", "Adds the selected module type to the worm. Ex: 'add module RawTcp', 'add worm Montezuma'")
+            self.pSort("add [type] [name]", "Adds the selected module type to the worm. Ex: 'add worm DuckHunt' See 'add --help'")
             self.pSort("remove [type] [name]", "Remove selceted module from worm. Ex: 'remove module RawTcp'")
             self.pSort('var [-option] [name] "[value]"', "Add, set variable to worm. See 'var --help'")
             self.pSort("worm", "Show worm config. All loaded Modules, Variables etc.")
@@ -102,11 +102,16 @@ class QueenShell:
             self.Queen.showItems(item_type)
         ######################################################################################################################################
 
-        @hiveShell.command()
-        @click.argument("types")
-        @click.argument("name")
-        def add(types, name) -> None:
-            self.Queen.addWormItem(types, name)
+        @hiveShell.command(context_settings=dict(ignore_unknown_options=True))
+        @click.option("--help", "show_help", required=False, is_flag=True, help="Show help.")
+        @click.argument("types", required=False)
+        @click.argument("name", required=False)
+        def add(types, name, show_help) -> None:
+            if show_help:
+                self.sHelp.HIVE_MODULE_ADD
+                return
+            if types and name:
+                self.Queen.addWormItem(types, name)
         ######################################################################################################################################    
 
         @hiveShell.command(context_settings=dict(ignore_unknown_options=True))
@@ -114,10 +119,17 @@ class QueenShell:
         @click.argument("value", required=False)
         @click.option("--food", "-f", required=False, is_flag=True, help="Add Food to variable. Ex: 'var -f [var_name] [food_name]")
         @click.option("--types", "-t", required=False, help="Set type of variable. Ex: str, int, list etc.")
+        @click.option("--show", "-s", required=False, is_flag=True, help="Show full value of variable.")
         @click.option("--help", "show_help", required=False, is_flag=True, help="Show help.")
-        def var(name, value, food, types, show_help) -> None:
+        def var(name, value, food, types, show_help, show) -> None:
             if show_help:
                 self.sHelp.HIVE_VARIABLES_HELP
+                return
+            if show:
+                if name:
+                    self.Queen.showVar(name)
+                else:
+                    self.pError("ERROR: variable name is required.")
                 return
             if not name or not value:
                 self.pError("ERROR: name and value is required.")

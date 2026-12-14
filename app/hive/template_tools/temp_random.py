@@ -31,4 +31,20 @@ class RandomTemplate:
 
     def randomNumber(self, min_value: int, max_value: int) -> int:
         return randint(min_value, max_value);
+    
+    def genByteKey(self, key_len: int, add_zero: bool = True) -> tuple:
+        base_str = [c for c in string.ascii_letters + string.digits]
+        key = ""
+        while len(key) < key_len:
+            key += choice(base_str)
+        raw_key = [ord(c) for c in key]
+        key_size = len(raw_key)
+        if add_zero:
+            raw_key.append(0x00)
+        hex_key = [f"{hex(ord(c))}" for c in key]
+        if add_zero:
+            hex_key.append("0x00")
+        hex_key = ", ".join(hex_key)
+        return (raw_key, hex_key, key_size)
+
         

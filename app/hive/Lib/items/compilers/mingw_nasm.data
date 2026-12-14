@@ -16,7 +16,9 @@
     {% set _WORM_EXE_SHOW = "-Wl,-e,main" %}
 {% endif %}
 
-
+{% if not BASM_no_std %}
+    {% set BASM_no_std = "-nostdlib -s" %}
+{% endif %}
 
 
 

@@ -1,0 +1,29 @@
+#!name##Donkey_Kong_H
+#!itemType##sfile
+#!info##Donkey Kong header file.
+#!lang##c
+
+#ifndef DONKEY_KONG_H
+#define DONKEY_KONG_H
+
+#include <stdint.h>
+
+typedef struct _DONKEY_KONG_CONF {
+    uint8_t **donkey_data;
+    uint32_t donkey_data_size;
+    uint16_t *donkey_part_size;
+    uint8_t *dkey;
+    uint8_t dkey_size;
+    uint8_t *ready_data;
+    uint32_t ready_data_size;
+    void (*Clear)(struct _DONKEY_KONG_CONF *dk_conf);
+    void (*Process)(struct _DONKEY_KONG_CONF *dk_conf);
+    void (*Unload)(char *fpath, struct _DONKEY_KONG_CONF *dk_conf);
+} DONKEY_KONG_CONF, *pDONKEY_KONG_CONF;
+
+
+pDONKEY_KONG_CONF dkong_make_conf(uint8_t **dk_data, uint32_t dk_data_size, uint16_t *part_data_size, uint8_t *dkey, uint8_t dkey_size);
+
+
+
+#endif

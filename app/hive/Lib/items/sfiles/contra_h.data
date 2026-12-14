@@ -1,0 +1,57 @@
+#!name##Contra_H
+#!itemType##sfile
+#!info##Contra header file.
+#!supportFileCodeName##contra.h
+#!lang##c
+
+{% set _CONTRA_DATA = _CGOBLIN.WORK_CONTRA %}
+
+#ifndef CONTRA_H
+#define CONTRA_H
+
+#include <stdint.h>
+#include <stdlib.h>
+#include <string.h>
+#include <stdio.h>
+
+#define CONTRA_FUNC_POINTER_SIZE 2048
+
+typedef struct _CONTRA_PART_DATA {
+    uint16_t *data;
+    uint16_t data_size;
+    uint16_t e_size;
+    uint16_t* (*make_buff)(uint16_t buff_size);
+    void (*clear)(struct _CONTRA_PART_DATA *cpdata);
+} CONTRA_PART_DATA, *pCONTRA_PART_DATA;
+
+typedef pCONTRA_PART_DATA (*CONTRA_PFUNC)(void);
+
+
+typedef struct _CONTRA_STORAGE {
+    pCONTRA_PART_DATA enc_data[CONTRA_FUNC_POINTER_SIZE];
+    uint16_t enc_data_size;
+    uint16_t enc_data_id;
+    unsigned char *data;
+    uint16_t data_size;
+    uint16_t data_id;
+    uint16_t *raw_data;
+    uint16_t raw_data_esize;
+    uint16_t raw_data_bsize;
+    void (*clear)(struct _CONTRA_STORAGE *cstore);
+    void (*eat_func)(CONTRA_PFUNC func_data, struct _CONTRA_STORAGE *cstore);
+    void (*decode)(struct _CONTRA_STORAGE *cstore, uint16_t *ekey);
+    uint16_t (*unload)(struct _CONTRA_STORAGE *cstore, char *file_path, uint16_t *ekey);
+    void (*reset)(struct _CONTRA_STORAGE *cstore);
+    void (*merge_data)(struct _CONTRA_STORAGE *cstore);
+} CONTRA_STORAGE, *pCONTRA_STORAGE;
+
+typedef void (*CONTRA_ST_FUNC)(pCONTRA_STORAGE cstore);
+
+pCONTRA_STORAGE contra_MakeEmptyStorage(void);
+pCONTRA_PART_DATA contra_MakePartData(void);
+pCONTRA_STORAGE contra_BuildStorage(CONTRA_ST_FUNC unload_function);
+
+
+void contra_ShowData(pCONTRA_STORAGE cstore);
+
+#endif

@@ -61,6 +61,8 @@ class SHELL_HELP_MESSAGES:
         self.pSort("", 'Ex: var port_num "[100, 200, 400]" -t list')
         self.pSort("--food, -f", "Add food to variable. '-f [target_variable] [food_name]'")
         self.pSort("", 'Ex: var -f worm_text FOOD_default_text')
+        self.pSort("--show, -s", "It displays full value of a given variable.")
+        self.pSort("", "Ex: var -s CRX_target")
         self.pText("")
     
 
@@ -126,3 +128,16 @@ class SHELL_HELP_MESSAGES:
         self.pSort("", "")
         print("\n")
         self.pSort_restore()
+
+    @property
+    def HIVE_MODULE_ADD(self) -> None:
+        self.pTitle("  Add module to worm: ")
+        self.pText("Each module is added using the following format: “add [module_type] [module_name]”. If worm accepts the specified module type, it will be added.")
+        self.pText("EX: add module PongDll")
+        self.pText("EX: add worm Zybex")
+        self.pText("")
+        self.pText("You can add an external file that will be placed in the build system:")
+        self.pText("Place file in the “Draconus/INPUT” directory, and then add “$” when specifying the module name: 'add [module_type] $[module_name]'")
+        self.pText("Work only with 'payload' type module.")
+        self.pText("EX: add payload $myDll.dll")
+        self.pText("")

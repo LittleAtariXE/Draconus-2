@@ -39,8 +39,7 @@ class LittleNemoShadow:
 
         self.Items = LittleNemoShadowItem(self)
         self.ItemsAdd = self.Items.addItem
-
-    
+        
     def setKey(self, key: str) -> None:
         self.key = key
     
@@ -318,8 +317,4 @@ class LittleNemoShadow:
         
         return code
 
-# LS = LittleNemoShadow("abcd", 34, "abcd")
-# fext = [".jpg", ".gif", ".bmp"]
-# fname = ["obrazek", "robbo", "janina", "ala", "ma", "kota", "ob1"]
-# tar_dir = ["Documents", "Pictures", "programs", "mingw64"]
-# LS.encodeList(fname)
+

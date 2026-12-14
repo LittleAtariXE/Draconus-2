@@ -4,6 +4,7 @@ from typing import Union, TYPE_CHECKING
 from .pre_shadow import PreShadowTable
 from .pre_robbo_shadow import RobboShadow
 from .pre_lil_nemo_shadow import LittleNemoShadow
+from .pre_nemo_shadow import NemoShadow
 
 if TYPE_CHECKING:
     from ..coder import Coder
@@ -27,6 +28,9 @@ class PreRenderTools:
             case "LilNemoShadow":
                 lns = LittleNemoShadow(*args)
                 return lns
+            case "NemoShadow":
+                ns = NemoShadow(*args)
+                return ns
             case _:
                 return ""
     

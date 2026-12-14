@@ -22,3 +22,20 @@ class CTemplate:
             data = base64.b64decode(data.encode("ascii"))
         hex_list = [hex(b) for b in data]
         return ", ".join(hex_list)
+    
+    def encodeXorKey(self, data: Union[bytes, str], key_int: list, key_size: int = None) -> str:
+        if isinstance(data, str):
+            data = data.encode("utf-8")
+        if not key_size:
+            key_size = len(key_int)
+            if key_int[-1] == 0:
+                key_size = key_size - 1
+        edata = []
+        key_id = 0
+        for bd in data:
+            if key_id == key_size:
+                key_id = 0
+            edata.append(bd ^ key_int[key_id])
+            key_id += 1
+        edata = [hex(e) for e in edata]
+        return ", ".join(edata)

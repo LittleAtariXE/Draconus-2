@@ -53,7 +53,10 @@ class RawExe:
         self.raw_compiler = None
 
         ### Final Output file
-        self.final_output_name = f"{self.NAME}.{self._output_file_type}"
+        if self._output_file_type == "" or not self._output_file_type:
+            self.final_output_name = self.NAME
+        else:
+            self.final_output_name = f"{self.NAME}.{self._output_file_type}"
         self.final_output_fpath = os.path.join(self.fpath_dir_output, self.final_output_name)
         self.final_bin_path = None
 
@@ -164,16 +167,6 @@ class RawExe:
                     crm.add(raw.final_output_name)
         return list(crm)
     
-    # def _check_req_files(self) -> list:
-    #     crf = set()
-    #     for mod in self.modules:
-    #         if mod.addNameComp:
-    #             name = self.master_module.inFile.get(mod.name)
-    #             if not name:
-    #                 crf.add(mod.name)
-    #             else:
-    #                 crf.add(name)
-    #     return list(crf)
     
     def _check_req_files(self) -> list:
         crf = set()
@@ -192,6 +185,8 @@ class RawExe:
         
     
     def build_file_ext(self, module: object) -> str:
+        if module.fileExt:
+            return f".{module.fileExt}"
         match module.lang.lower():
             case "nasm":
                 ext = ".asm"

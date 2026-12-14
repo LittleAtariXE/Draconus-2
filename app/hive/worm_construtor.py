@@ -12,12 +12,16 @@ from .worm_constructor_mods.raw_compiler import RawCompiler
 from .mod_tool.mod_wrapper import ModWrapper
 from .worm_constructor_mods.templates import SHELLCODE_PAYLOAD_TEMPLATE, RAW_PAYLOAD_TEMPLATE, BIN_PAYLOAD_TEMPLATE, SHELLCODE_FOOD_TEMPLATE
 
+from .chain_tools.chain_tools import ChainTools
+from .worm_tools.worm_tools import WormTools
+
 if TYPE_CHECKING:
     from .raw_worm_builder import RawWormBuilder
     from .coder import Coder
     from .queen import Queen
     from .worm_constructor_mods.raw_exe import RawExe
     from .compilers.master_compiler import MasterCompiler
+    from .worm_constructor_mods.master_raw import MasterRaw
 
 
 class WormConstructor:
@@ -30,6 +34,8 @@ class WormConstructor:
         self.renderSingleTemplate = self.Coder.renderSingleTemplate
         self.masterCompiler = master_compiler
         self.SpecialModules = ModWrapper(self)
+        self.chainTOOLS = ChainTools(self)
+        
 
         self.DIR_OUTPUT = self.queen.DIR_HIVE_OUTPUT
         self.DIR_READY_APP_SUFFIX = "_ready"
@@ -42,6 +48,8 @@ class WormConstructor:
         self.RAW_PAYLOAD_TEMPLATE = RAW_PAYLOAD_TEMPLATE
         self.BIN_PAYLOAD_TEMPLATE = BIN_PAYLOAD_TEMPLATE
         self.SHELLCODE_FOOD_TEMPLATE = SHELLCODE_FOOD_TEMPLATE
+
+        self.wormTools = WormTools(self)
     
 
     def _build_options(self) -> dict:
@@ -53,6 +61,23 @@ class WormConstructor:
     
     def _build_variables(self) -> dict:
         return self.Coder.buildVariable()
+    
+    def _build_worm_tools(self, master_raw: MasterRaw) -> MasterRaw:
+        self.msg("dev", "Prepare Worm Tools", sender=self.name)
+        for mod in master_raw.allMods:
+            for vname, tname in mod.wormTool.items():
+                tool = self.wormTools.getTool(tname)
+                if not tool:
+                    self.msg("error", f"[!!] ERROR: Worm Tool: {tname} does not exist. [!!]", sender=self.name)
+                    continue
+                master_raw.VAR[vname] = tool
+            for tname, args in mod.wormToolArg.items():
+                tool = master_raw.VAR.get(tname)
+                if not tool:
+                    self.msg("error", f"[!!] Cant find Variable WormTool type: {tname} [!!]", sender=self.name)
+                    continue
+                master_raw.VAR[tname] = self.wormTools.executeTool(tool, master_raw, args)
+
     
     def _prepare_dirs(self, master_raw: MasterRaw) -> bool:
         if not os.path.exists(master_raw.dir_output):
@@ -132,6 +157,8 @@ class WormConstructor:
         worm_var = self._build_variables()
         master = MasterRaw(self, opt, worm_var)
 
+        
+
         ### new 
         if not master.FLAG_NO_COMPILE:
             self.msg("msg", "Start Compiler....", sender=self.name)
@@ -147,6 +174,9 @@ class WormConstructor:
             self.msg("error", "[!!] ABORT BUILDING PROCESS [!!]", sender=self.name)
             return
         self._add_icon(master)
+
+        # prepare worm tools
+        self._build_worm_tools(master)
 
         # prepare worm process
         proc_list = self.prepareProcess(master.worm_process_step)
@@ -198,6 +228,12 @@ class WormConstructor:
                 return self.process_BuildWorm
             case "build_coff":
                 return self.process_BuildCoff
+            case "raw_module":
+                return self.process_BuildRawModule
+            case "out_payload":
+                return self.process_BuildOutsidePayload
+            case "src_to_bin":
+                return self.process_SrcToBin
             case _:
                 return self.process_Empty
 
@@ -268,12 +304,17 @@ class WormConstructor:
         # if raw_object.hiveType == "payload":
         #     self.process_BuildPayloadCode(raw_object)
         #     return raw_object
-
+        
         if raw_object.hiveType == "payload":
             if not raw_object.master_module.payloadCodeWrite:
                 self.process_BuildPayloadCode(raw_object)
                 return raw_object
 
+
+        # Check the “FLAG_bin” flag to determine whether the file is a binary and cannot be rendered.
+        # if raw_object.FLAG_bin:
+        #     self.msg("dev", f"Binary object. Skip rendering.", sender=self.name)
+        #     return raw_object
 
         match raw_object.code_lang:
             case "nasm":
@@ -303,16 +344,20 @@ class WormConstructor:
         self.msg("msg", "Building Library...", sender=self.name)
         slib_count = len(raw_exe.master_raw.worm_list_LIB)
         dlib_count = len(raw_exe.master_raw.worm_list_DLL)
-        if slib_count == 0 and dlib_count == 0:
+        rmod_count = len(raw_exe.master_raw.worm_list_RMOD)
+        if slib_count == 0 and dlib_count == 0 and rmod_count == 0:
             self.msg("msg", "No Library to build.", sender=self.name)
             return raw_exe
         self.msg("msg", f"Static Library to build: {slib_count}", sender=self.name)
         self.msg("msg", f"Dynamic Library to build: {dlib_count}", sender=self.name)
+        # self.msg("msg", f"Raw Module to build: {rmod_count}", sender=self.name)
         # first Static Lib
         if slib_count > 0:
             self.process_BuildStaticLib(raw_exe)
         if dlib_count > 0:
             self.process_BuildDynamicLib(raw_exe)
+        # if rmod_count > 0:
+        #     self.process_BuildRawModule(raw_exe)
         return raw_exe
     
     def process_BuildDynamicLib(self, raw_exe: RawExe) -> RawExe:
@@ -405,7 +450,18 @@ class WormConstructor:
         self.executeProcessList(raw_object, raw_object.module_process)
         return raw_object
     
-
+    def _buildRawModule(self, raw_exe: RawExe) -> RawExe:
+        raw_exe.last_process_name = "Process Build Raw Module"
+        self.msg("msg", f"Build Raw Module: {raw_exe.FILE_NAME}", sender=self.name)
+        self.executeProcessList(raw_exe, raw_exe.module_process)
+        return raw_exe
+    
+    def process_BuildRawModule(self, raw_exe: RawExe) -> RawExe:
+        raw_exe.last_process_name = "Process Build Raw Module"
+        self.msg("msg", "Building Raw Modules...", sender=self.name)
+        for rmod in raw_exe.master_raw.worm_list_RMOD:
+            rmod = self._buildRawModule(rmod)
+        return raw_exe
 
     ###################################################################################################
 
@@ -556,6 +612,8 @@ class WormConstructor:
         # Additional steps for PAYLOAD
         if raw_object.master_module.itemType == "payload":
             self._setupExePayload(raw_object)
+        # Chain Tools
+        self.buildChainTool(raw_object)
         return raw_object
     
     def _checkExtraStep(self, raw_exe: RawExe) -> RawExe:
@@ -764,6 +822,96 @@ class WormConstructor:
     
     #########################################################################################################################
 
+    ############### CHAIN TOOLS ############################################
+
+    def _get_chain_tool(self, raw_exe: RawExe, tool_name: str, target_module_name: str, args: list) -> Union[object, None]:
+        for target in raw_exe.master_raw.allRawExe:
+            if target.master_module.name == target_module_name:
+                data = self.loadCodeBin(target.final_output_fpath)
+                # if not data:
+                #     self.msg("error", f"[!!] ERROR: Can't load data from module: {target_module_name} [!!]", sender=self.name)
+                #     return None
+                send_args = tuple(args)
+                ctool = self.chainTOOLS.getTool(tool_name, data, *send_args)
+                if not ctool:
+                    self.msg("error", f"[!!] ERROR: ChainTool: {tool_name} does not exist. [!!]", sender=self.name)
+                    raw_exe.last_error = 1
+                    raw_exe.last_process_error = f"ChainTool: {tool_name} does not exist."
+                    return None
+                return ctool
+    
+    def _chain_tool_find_target_dll(self, raw_exe: RawExe, tool_name: str, args: list) -> Union[object, None]:
+        for mdll in raw_exe.master_raw.worm_list_DLL:
+            if os.path.exists(mdll.final_output_fpath):
+                ctool = self._get_chain_tool(raw_exe, tool_name, mdll.master_module.name, args)
+                return ctool
+                
+
+    def buildChainTool(self, raw_exe: RawExe) -> None:
+        for mod in raw_exe.master_raw.allMods:
+            for k, i in mod.chainTOOL.items():
+                if k in raw_exe.VAR:
+                    if raw_exe.VAR[k] != None:
+                        continue
+                if raw_exe.master_module.name == i[1]:
+                    ctool = self._get_chain_tool(raw_exe, i[0], i[1], i[2])
+                    # if not ctool:
+                    #     return None
+                    raw_exe.VAR[k] = ctool
+                    continue
+                # Searching for linking modules
+                if i[1].startswith("_"):
+                    ctool = self._chain_tool_find_target_dll(raw_exe, i[0], i[2])
+                    raw_exe.VAR[k] = ctool
+                    continue
+                # Checking if the data is ready
+                if raw_exe.VAR.get(i[1]):
+                    ctool = self._get_chain_tool(raw_exe, i[0], i[1], i[2])
+                    # if not ctool:
+                    #     return None
+                    raw_exe.VAR[k] = ctool
+                    continue
+                
+    #########################################################################################################################
+    ######## OUTSIDE MODULES ####################
+
+    def process_BuildOutsidePayload(self, raw_exe: RawExe) -> RawExe:
+        raw_exe.last_process_name = "Process Build Outside Payload"
+        self.saveFileBin(raw_exe.final_output_fpath, raw_exe.processCode)
+        # update Variables
+        raw_exe.VAR[raw_exe.NAME] = raw_exe.processCode
+        # Chain Tools
+        self.buildChainTool(raw_exe)
+        return raw_exe
+        
+    ######## OTHER BINARY OUTPUT ####################
+
+    def process_SrcToBin(self, raw_exe: RawExe) -> RawExe:
+        raw_exe.last_process_name = "Process Source Code to Binary Code"
+        try:
+            with open(raw_exe.fpath_src_file, "r") as file:
+                src_data = file.read()
+        except Exception as e:
+            raw_exe.last_error = 1
+            raw_exe.last_process_error = f"ERROR: Reading source code file: {e}"
+            self.msg("error", f"[!!] ERROR: Reading src code {raw_exe.fpath_src_file}. Error: {e} [!!]", sender=self.name)
+            return raw_exe
+        
+        try:
+            src_data = src_data.encode("utf-8")
+        except Exception as e:
+            raw_exe.last_error = 1
+            raw_exe.last_process_error = f"ERROR: Convert str data to binary data: {e}"
+            self.msg("error", f"[!!] ERROR: Convert str data to bytes data: {e} [!!]", sender=self.name)
+            return raw_exe
+        
+        
+        self.saveFileBin(raw_exe.fpath_src_file, src_data)
+        return raw_exe
+
+                    
+
+    #########################################################################################################################
     #################### BUILD WORM ####################################
 
     def process_BuildWorm(self, raw_exe: RawExe) -> RawExe:

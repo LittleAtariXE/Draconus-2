@@ -559,7 +559,7 @@
         For a complete and up-to-date overview, refer to the <strong>Hive</strong> section inside the program.
     </p>
     <p>
-        Module list for version <strong>2.4</strong>:
+        Module list for version <strong>2.5</strong>:
     </p>
     <p align="center">
         <img src="img/worm.jpg" alt="Master Worm" width="700">
@@ -868,6 +868,45 @@
         <p>
         Several mini-libraries have also been added to support LittleNemo, which help bypass analysis, dynamically load SysCalls, etc.
         </p>
+    <h3>Version 2.5</h3>
+        <p>
+            This update is based on several improvements to the worm-building system and adds a few new toys.
+        </p>
+        <h4>New Functions:</h4>
+        <ul>
+            <li>
+                <strong>Adding your own files as a ‘payload’</strong>
+                 - If the worm has space for a “payload” module, you can add your own file—such as a DLL—to the injector.
+                Place the file in the ‘Draconus/INPUT’ directory. You can add a payload using the command ‘add payload $[file_name]’. For more information, see the program's help: 'add --help'
+            </li>
+            <li>
+                <strong>The new “var -s” command </strong>
+                A command that displays the full value of a given variable. See: 'var --help'.
+            </li>
+        </ul>
+        <h4>New Toys (Templates):</h4>
+        <ul>
+            <li>
+                <strong>Cyrax</strong> - <em>DLL Injector. 'Worm Template'</em> - 
+                A DLL injector that works by scanning the target process's memory, locating the appropriate location, and placing a DLL loader there. It includes anti-sandbox and anti-AV features and hides the DLL code within itself. During testing, it bypassed Windows Defender and AVG antivirus. For more information, see the description within the program.
+            </li>
+            <li>
+                <strong>ZipBomb</strong> - <em>Zip Bomb Builder. 'Worm Template'</em> -
+                The ability to create a Zip Bomb as a ZIP archive. Four parameters are used for creation, and modifying them produces different results. See the program's description for more details.
+            </li>
+            <li>
+                <strong>BombJack</strong> - <em>Zip Bomb with detonator. 'Worm Template'</em> -
+                An EXE file written in C. It contains a ZipBomb, which, when executed, is extracted along with its sub-archives. BE CAREFUL—this actually works when tested!!
+            </li>
+            <li>
+                <strong>PyZipBomb</strong> - <em>Zip Bomb with detonator as Python script. 'Payload Template'</em> -
+                A Python script containing a Zip Bomb. When run, it will extract it along with its sub-archives.
+            </li>
+            <li>
+                DrMario module has been added to the “payload” section. It is now available in two versions: ‘module’ and “payload”
+            </li>
+        </ul>
+        
 </div>
 </body>
 </html>

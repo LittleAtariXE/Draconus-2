@@ -1,0 +1,31 @@
+#!name##Nemo_Sector_H
+#!itemType##sfile
+#!info##Mini-module. Checks whether the runtime environment is a sandbox. Header File.
+#!lang##c
+
+#ifndef NEMO_SECTOR_H
+#define NEMO_SECTOR_H
+
+#include "nemo_bag.h"
+
+#define SECTOR_PROCESSOR_LIMIT 2
+#define SECTOR_MEMORY_LIMIT 2100
+#define SECTOR_MEGA_BYTE 1024 * 1024
+#define SECTOR_TEST_MALLOC_SIZE 1024
+#define SECTOR_FLAG_TEST_MALLOC 1
+
+
+typedef DWORD (*NTypeGetActiveProcessorCount)(void);
+typedef BOOL (*NTypeGlobalMemoryStatusEx)(LPMEMORYSTATUSEX);
+
+
+
+
+pNEMO_BACKPACK sector_BuildBag(void);
+uint8_t sector_CheckThisEnv(pNEMO_BACKPACK target_bag, NTYPE_FoodFunc ek_data, NTYPE_FoodFunc sk_data, pNEMO_BACKPACK sector_bag);
+uint8_t sector_fCheckDebug(pNEMO_BACKPACK bag);
+DWORD sector_fGetProcNum(pNEMO_BACKPACK bag);
+uint16_t sector_fGetMemoryMb(pNEMO_BACKPACK bag);
+uint8_t sector_fMallocTest(pNEMO_BACKPACK bag);
+
+#endif

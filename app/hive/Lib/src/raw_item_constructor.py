@@ -143,7 +143,18 @@ class RawItemConstructor:
                     raw_mod.compLib.extend(head[1:])
                 case "codeOFF":
                     raw_mod.codeOFF = self.fGetBool(head[1])
-                
+                case "chainTOOL":
+                    self.add_chain_tool(raw_mod, head[1:])
+                case "wormTool":
+                    raw_mod.wormTool[head[1]] = head[2]
+                case "wormToolA":
+                    self.add_worm_tool_arg(raw_mod, head[1], head[2:])
+                case "fileExt":
+                    raw_mod.fileExt = head[1]
+                case "FLAG_no_compiler":
+                    raw_mod.FLAG_no_compiler = self.fGetBool(head[1])
+                case "setIcon":
+                    raw_mod.setIcon = head[1]
                 
         
         return raw_mod
@@ -185,4 +196,10 @@ class RawItemConstructor:
         if not var:
             return
         var.update_option(head[1], head[2])
+    
+    def add_chain_tool(self, raw_mod: object, head: list) -> None:
+        var = (head[1], head[2], head[3:])
+        raw_mod.chainTOOL[head[0]] = var
 
+    def add_worm_tool_arg(self, raw_mod: object, var_name: str, args: list) -> None:
+        raw_mod.wormToolArg[var_name] = args

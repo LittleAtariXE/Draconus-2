@@ -1,4 +1,8 @@
+from __future__ import annotations
+from typing import Union, TYPE_CHECKING
+
 import os
+
 
 from .mods.local_msg import LocalMSG
 from .mods.py_pip_lib import PYTHON_PIP_LIBRARY_LINUX, PYTHON_PIP_LIBRARY_WINDOWS
@@ -8,9 +12,11 @@ from .coder import Coder
 from .worm_construtor import WormConstructor
 from .compilers.master_compiler import MasterCompiler
 
+if TYPE_CHECKING:
+    from app.tools.builder import Builder
 
 class Queen:
-    def __init__(self, builder_object: object):
+    def __init__(self, builder_object: Builder):
         self.conf = builder_object
 
         self.DEV_MODE = self.conf.dev_mode
@@ -59,8 +65,8 @@ class Queen:
     def showItems(self, item_type: str) -> None:
         self.library.showItem(item_type)
     
-    def addWormItem(self, item_type: str, item_name: str) -> None:
-        self.rawBuilder.Add(item_type, item_name)
+    def addWormItem(self, item_type: str, item_name: str, target: str = None) -> None:
+        self.rawBuilder.Add(item_type, item_name, target)
     
     def removeWormItem(self, item_type: str, item_name: str) -> None:
         self.rawBuilder.removeWormItem(item_type, item_name)
@@ -85,6 +91,11 @@ class Queen:
     
     def updatePIP(self) -> None:
         self.master_compiler.updatePIP()
+    
+    def showVar(self, var_name: str) -> None:
+        self.rawBuilder.showVariable(var_name)
+    
+    
 
     def test(self) -> None:
         self.enter()

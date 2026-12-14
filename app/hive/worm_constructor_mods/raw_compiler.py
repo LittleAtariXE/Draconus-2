@@ -74,6 +74,11 @@ class RawCompiler:
     
     def _buildExtraLib(self) -> tuple(list, str):
         libs = self.raw_exe.addToModuleCompilerCMD
+        for mod in self.raw_exe.modules:
+            for ex in mod.compLib:
+                if ex in self.raw_exe.master_module.compLib:
+                    continue
+                libs.append(ex)
         libs_str = " ".join(libs)
         return (libs, libs_str)
     

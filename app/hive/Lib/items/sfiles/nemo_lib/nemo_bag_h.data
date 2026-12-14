@@ -1,0 +1,185 @@
+#!name##Nemo_Bag_H
+#!itemType##sfile
+#!info##Nemo Bag header file.
+#!lang##c
+
+#ifndef NEMO_BAG_H
+#define NEMO_BAG_H
+
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#include <ntdef.h>
+#include <tlhelp32.h>
+
+#include <stdint.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "little_nemo_core.h"
+
+#define NEMO_BACKPACK_BUFFER_WCHAR_ADD_ZERO 0
+
+typedef struct _CLIENT_ID
+{
+	PVOID UniqueProcess;
+	PVOID UniqueThread;
+} CLIENT_ID, *PCLIENT_ID;
+
+typedef struct _IO_STATUS_BLOCK {
+  union {
+    NTSTATUS Status;
+    PVOID    Pointer;
+  };
+  ULONG_PTR Information;
+} IO_STATUS_BLOCK, *PIO_STATUS_BLOCK;
+
+// Def WinApi functions
+typedef HMODULE (*NTypeLoadLibraryA)(LPCSTR);
+typedef INT (*NTypeMultiByteToWideChar)(UINT, DWORD, const char*, int, LPWSTR, int);
+typedef NTSTATUS (*NTypeLdrLoadDll)(PWSTR, PULONG, PUNICODE_STRING, HMODULE*);
+typedef NTSTATUS (*NTypeNtCreateFile)(PHANDLE, ACCESS_MASK, POBJECT_ATTRIBUTES, PIO_STATUS_BLOCK, PLARGE_INTEGER, ULONG, ULONG, ULONG, ULONG, PVOID, ULONG);
+typedef NTSTATUS (*NTypeNtWriteFile)(HANDLE, HANDLE, PVOID, PVOID, PIO_STATUS_BLOCK, PVOID, ULONG, PLARGE_INTEGER, PULONG);
+typedef NTSTATUS (*NTypeNtClose)(HANDLE);
+typedef NTSTATUS (*NTypeNtOpenProcess)(PHANDLE, ACCESS_MASK, POBJECT_ATTRIBUTES, PCLIENT_ID);
+typedef NTSTATUS (*NTypeNtAllocateVirtualMemory)(HANDLE, PVOID, ULONG_PTR, PSIZE_T, ULONG, ULONG);
+typedef NTSTATUS (*NTypeNtWriteVirtualMemory)(HANDLE, PVOID, PVOID, SIZE_T, PSIZE_T);
+typedef NTSTATUS (*NTypeNtCreateThreadEx)(PHANDLE, ACCESS_MASK, POBJECT_ATTRIBUTES, HANDLE, PVOID, PVOID, ULONG, SIZE_T, SIZE_T, SIZE_T, PVOID);
+typedef HANDLE (*NTypeCreateToolhelp32Snapshot)(DWORD, DWORD);
+typedef BOOL (*NTypeProcess32First)(HANDLE, LPPROCESSENTRY32);
+typedef BOOL (*NTypeProcess32Next)(HANDLE, LPPROCESSENTRY32);
+typedef BOOL (*NTypeCloseHandle)(HANDLE);
+typedef BOOL (*NTypeThread32First)(HANDLE, LPTHREADENTRY32);
+typedef BOOL (*NTypeThread32Next)(HANDLE, LPTHREADENTRY32);
+typedef DWORD (*NTypeSuspendThread)(HANDLE);
+typedef DWORD (*NTypeResumeThread)(HANDLE);
+typedef BOOL (*NTypeGetThreadContext)(HANDLE, LPCONTEXT);
+typedef BOOL (*NTypeSetThreadContext)(HANDLE, LPCONTEXT);
+typedef NTSTATUS (*NTypeNtOpenThread)(PHANDLE, ACCESS_MASK, PCOBJECT_ATTRIBUTES, PCLIENT_ID);
+
+
+typedef struct _NEMO_FOOD_DATA {
+    uint16_t *data;
+    uint16_t e_size;
+    uint16_t b_size;
+    void (*clear)(struct _NEMO_FOOD_DATA *fdata);
+} NEMO_FOOD_DATA, *pNEMO_FOOD_DATA;
+
+typedef pNEMO_FOOD_DATA (*NTYPE_FoodFunc)(void);
+
+typedef struct _NEMO_FOOD_DATA_LIST {
+    pNEMO_FOOD_DATA *ptr;
+    uint16_t size;
+    uint16_t index;
+    void (*clear)(struct _NEMO_FOOD_DATA_LIST *flist);
+    void (*add)(NTYPE_FoodFunc food_func, struct _NEMO_FOOD_DATA_LIST *flist);
+}  NEMO_FOOD_DATA_LIST, *pNEMO_FOOD_DATA_LIST;
+
+
+typedef pNEMO_FOOD_DATA_LIST (*NTYPE_FoodListFunc)(void);
+
+typedef struct _NEMO_BAG_ITEM_S16_BUFFER {
+    uint16_t *ptr;
+    uint16_t size_e;
+    uint16_t size_b;
+    void (*clear)(struct _NEMO_BAG_ITEM_S16_BUFFER *bag_single_buff);
+} NEMO_BAG_ITEM_S16_BUFFER, *pNEMO_BAG_ITEM_S16_BUFFER;
+
+typedef struct _NEMO_BAG_ITEM_CHAR_BUFFER {
+    char *ptr;
+    uint16_t size_b;
+    uint16_t index;
+    uint8_t (*build)(uint16_t size, struct _NEMO_BAG_ITEM_CHAR_BUFFER *cbuff);
+    void (*reset)(struct _NEMO_BAG_ITEM_CHAR_BUFFER *cbuff);
+    void (*clear)(struct _NEMO_BAG_ITEM_CHAR_BUFFER *cbuff);
+} NEMO_BAG_ITEM_CHAR_BUFFER, *pNEMO_BAG_ITEM_CHAR_BUFFER;
+
+typedef struct _NEMO_BAG_ITEM_WCHAR_BUFFER {
+    WCHAR *ptr;
+    uint16_t size_b;
+    uint16_t size_e;
+    uint16_t index;
+    uint8_t (*build)(uint16_t size, struct _NEMO_BAG_ITEM_WCHAR_BUFFER *wbuff);
+    void (*reset)(struct _NEMO_BAG_ITEM_WCHAR_BUFFER *wbuff);
+    void (*clear)(struct _NEMO_BAG_ITEM_WCHAR_BUFFER *wbuff);
+} NEMO_BAG_ITEM_WCHAR_BUFFER, *pNEMO_BAG_ITEM_WCHAR_BUFFER;
+
+typedef struct _NEMO_BAG_ITEM_KEY {
+    uint16_t *key;
+    uint16_t size_b;
+    uint16_t size_e;
+    void (*clear)(struct _NEMO_BAG_ITEM_KEY *ekey);
+} NEMO_BAG_ITEM_KEY, *pNEMO_BAG_ITEM_KEY;
+
+typedef struct _NEMO_BAG_ITEM_IRAW {
+    uint16_t *raw;
+    uint16_t size_b;
+    uint16_t size_e;
+    void (*clear)(struct _NEMO_BAG_ITEM_IRAW *raw_item);
+    void (*reset)(struct _NEMO_BAG_ITEM_IRAW *raw_item);
+} NEMO_BAG_ITEM_IRAW, *pNEMO_BAG_ITEM_IRAW;
+
+
+typedef struct _NEMO_BACKPACK {
+    uint16_t d_balloc_part_size;
+
+    pNEMO_BALLOC_MEM balloc;
+    pNEMO_BAG_ITEM_S16_BUFFER BUFF_balloc;
+    pNEMO_BAG_ITEM_KEY EKEY;
+    pNEMO_BAG_ITEM_KEY STR_KEY;
+    pNEMO_BAG_ITEM_CHAR_BUFFER BUFF_char;
+    pNEMO_BAG_ITEM_WCHAR_BUFFER BUFF_wchar;
+
+    pNEMO_BAG_ITEM_IRAW RAW_rva_exp_tab;
+    pNEMO_BAG_ITEM_IRAW RAW_imem_mod_list;
+    pNEMO_BAG_ITEM_IRAW RAW_k32;
+    pNEMO_BAG_ITEM_IRAW RAW_kbase;
+    pNEMO_BAG_ITEM_IRAW RAW_ntdll;
+    pNEMO_BAG_ITEM_IRAW RAW_load_liba;
+    pNEMO_BAG_ITEM_IRAW RAW_mbyte2wchar;
+    pNEMO_BAG_ITEM_IRAW RAW_load_ldr;
+
+    void *addr_k32;
+    void *addr_kbase;
+    void *addr_ntdll;
+    void *addr_load_liba;
+    void *addr_mbyte2wchar;
+    void *addr_load_ldr;
+
+    uint8_t FLAG_use_addr;
+    uint8_t FLAG_use_syscall;
+    NTSTATUS LOG_last_load;
+
+    void (*Clear)(struct _NEMO_BACKPACK *bag);
+    void (*UpdateEkey)(uint16_t *ekey, struct _NEMO_BACKPACK *bag);
+    void (*UpdateStrKey)(uint16_t *str_key, struct _NEMO_BACKPACK *bag);
+    void (*UpdateRaw)(NTYPE_FoodFunc food_func, pNEMO_BAG_ITEM_IRAW raw_item, struct _NEMO_BACKPACK *bag);
+    void (*EmptyBalloc)(struct _NEMO_BACKPACK *bag);
+    void* (*GetPEB)(struct _NEMO_BACKPACK *bag);
+    void* (*FindDll)(uint16_t *dll_name, struct _NEMO_BACKPACK *bag);
+    void* (*FindDll2)(NTYPE_FoodFunc food_func, struct _NEMO_BACKPACK *bag);
+    uint8_t (*FindRaw)(NTYPE_FoodListFunc ff_list, pNEMO_BAG_ITEM_IRAW raw_item, struct _NEMO_BACKPACK *bag);
+    void* (*GetFuncFAddr)(uint16_t *fname, void *dll_addr, struct _NEMO_BACKPACK *bag);
+    void* (*GetFuncFRaw)(uint16_t *fname, uint16_t *dll_name, struct _NEMO_BACKPACK *bag);
+    void* (*GetFuncFFood)(NTYPE_FoodFunc food_func, void *dll_addr, struct _NEMO_BACKPACK *bag);
+    char* (*DecodeText)(NTYPE_FoodFunc food_func, struct _NEMO_BACKPACK *bag);
+    void* (*LoadLibA)(NTYPE_FoodFunc food_func, struct _NEMO_BACKPACK *bag);
+    char* (*DecodeText2)(uint16_t *enc_data, uint16_t data_size, struct _NEMO_BACKPACK *bag);
+    WCHAR* (*DecodeWchar)(uint16_t *enc_data, uint16_t element_size, struct _NEMO_BACKPACK *bag);
+    void* (*LoadLdrDll)(uint16_t *enc_data, uint16_t element_size, struct _NEMO_BACKPACK *bag);
+    void* (*LoadLdrDll2)(NTYPE_FoodFunc food_func, struct _NEMO_BACKPACK *bag);
+    uint32_t (*GetSyscall)(void *faddr);
+    void (*AddKeyPart)(uint16_t kpart, struct _NEMO_BACKPACK *bag);
+    void (*AddStrKeyPart)(uint16_t kpart, struct _NEMO_BACKPACK *bag);
+    void (*UpdateEkey2)(NTYPE_FoodFunc key_func, struct _NEMO_BACKPACK *bag);
+    void (*UpdateStrKey2)(NTYPE_FoodFunc key_func, struct _NEMO_BACKPACK *bag);
+    void (*MorphKey)(uint16_t value, pNEMO_BAG_ITEM_KEY key, struct _NEMO_BACKPACK *bag);
+} NEMO_BACKPACK, *pNEMO_BACKPACK;
+
+
+
+pNEMO_BACKPACK nemo_MakeEmptyBag(uint16_t buffers_size, uint16_t balloc_part_size);
+pNEMO_FOOD_DATA nemo_MakeFoodData(void);
+pNEMO_FOOD_DATA_LIST nemo_MakeFoodDataList(uint16_t func_count);
+
+
+#endif

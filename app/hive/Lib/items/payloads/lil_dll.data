@@ -1,0 +1,33 @@
+#!name##LilDll
+#!itemType##payload
+#!lang##nasm
+#!info##Small Dll MessageBoxA. Ideal for testing loaders, injectors, and similar mechanisms.
+#!fileType##dll
+#!modProcess##BUILD_CODE##COMPILE
+#!compLib##-luser32
+#!payloadCompiler##Basic-Nasm
+#!payloadCodeWrite##True
+
+
+bits 64
+default rel
+
+extern MessageBoxA
+
+global DllMain
+
+section .data
+    msg_text: db "Hello", 10, 0
+
+section .text
+    DllMain:
+        sub rsp, 40
+        mov rcx, 0
+        mov rdx, msg_text
+        mov r8, msg_text
+        mov r9, 0
+        call MessageBoxA
+        add rsp, 40
+        mov rax, 1
+        ret
+

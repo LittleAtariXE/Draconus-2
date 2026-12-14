@@ -1,0 +1,89 @@
+#!name##NemoDreams
+#!itemType##support
+#!info##The LittleNemo extension library. It helps dynamically retrieve system calls from functions.
+#!lang##nasm
+#!fileType##lib
+#!hiveType##lib
+#!addNameComp##True
+#!modProcess##BUILD_CODE##COMPILE
+#!modCompiler##Basic-Nasm
+
+
+
+bits 64
+default rel
+
+; Functions
+global NDream_NtClose
+global NDream_NtOpenProcess
+global NDream_NtQueryVirtualMemory
+global NDream_NtWriteVirtualMemory
+global NDream_NtProtectVirtualMemory
+global NDream_NtCreateThreadEx
+
+; SysCall number variables
+global NDream_ssn_NtClose
+global NDream_ssn_NtOpenProcess
+global NDream_ssn_NtQueryVirtualMemory
+global NDream_ssn_NtWriteVirtualMemory
+global NDream_ssn_NtProtectVirtualMemory
+global NDream_ssn_NtCreateThreadEx
+
+section .bss
+    NDream_ssn_NtClose resd 1
+    NDream_ssn_NtOpenProcess resd 1
+    NDream_ssn_NtQueryVirtualMemory resd 1
+    NDream_ssn_NtWriteVirtualMemory resd 1
+    NDream_ssn_NtProtectVirtualMemory resd 1
+    NDream_ssn_NtCreateThreadEx resd 1
+
+section .text
+
+NDream_NtCreateThreadEx:
+    xor rax, rax
+    mov r10, rcx
+    lea rax, [NDream_ssn_NtCreateThreadEx]
+    mov dword eax, [rax]
+    syscall
+    ret
+    
+NDream_NtProtectVirtualMemory:
+    xor rax, rax
+    mov r10, rcx
+    lea rax, [NDream_ssn_NtProtectVirtualMemory]
+    mov dword eax, [rax]
+    syscall
+    ret
+
+NDream_NtWriteVirtualMemory:
+    xor rax, rax
+    mov r10, rcx
+    lea rax, [NDream_ssn_NtWriteVirtualMemory]
+    mov dword eax, [rax]
+    syscall
+    ret
+
+NDream_NtQueryVirtualMemory:
+    xor rax, rax
+    mov r10, rcx
+    lea rax, [NDream_ssn_NtQueryVirtualMemory]
+    mov dword eax, [rax]
+    syscall
+    ret
+
+NDream_NtClose:
+    xor rax, rax
+    mov r10, rcx
+    lea rax, [NDream_ssn_NtClose]
+    mov dword eax, [rax]
+    syscall
+    ret
+    
+NDream_NtOpenProcess:
+    xor rax, rax
+    mov r10, rcx
+    lea rax, [NDream_ssn_NtOpenProcess]
+    mov dword eax, [rax]
+    syscall
+    ret
+

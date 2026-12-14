@@ -19,7 +19,7 @@
 #!inFile##LilNemo_CandyInjector_H##lil_nemo_candy_injector.h
 #!inFile##LilNemo_CandyInjector_C##lil_nemo_candy_injector.c
 #!reqMod##LittleNemo##LittleNemoCandy
-#!Var##APL_target##notepad.exe, Notepad.exe, cmd.exe##Names of the processes into which the DLL will be injected.. Separate names with commas ","##str
+#!Var##APL_target##notepad.exe, Notepad.exe, cmd.exe##Names of the processes into which the shellcode will be injected.. Separate names with commas ","##str
 #!Var##APL_key##abcd##A key for hashing function names, offsets, etc. It may contain lowercase letters, uppercase letters, and numbers. Ex: dJ8uU6d, aBcD1234 etc.##str
 #!Var##APL_power##34##Additional parameter that modifies each character of the encryption key. Must be a integer.##str
 #!Var##APL_syscall##False##Specifies whether the Injector should use dynamically loaded syscalls or NT functions from ntdll for injection. Accepts True and False.##str

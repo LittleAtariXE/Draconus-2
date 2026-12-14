@@ -1,0 +1,35 @@
+#!name##Sector_H
+#!itemType##sfile
+#!info##Sector Header File.
+#!lang##c
+
+#ifndef SECTOR_H
+#define SECTOR_H
+
+
+#include <stdint.h>
+#include <stdlib.h>
+#include <time.h>
+#include "nemo_bag.h"
+
+#define SECTOR_MEGA_BYTE 1024 * 1024
+#define SECTOR_MALLOC_TEST_SIZE 1024
+#define SECTOR_MALLOC_PART_SIZE 4
+
+typedef DWORD (*NTypeGetActiveProcessorCount)(void);
+typedef BOOL (*NTypeGlobalMemoryStatusEx)(LPMEMORYSTATUSEX);
+
+pNEMO_FOOD_DATA_LIST sector_food_k32(void);
+
+
+pNEMO_BACKPACK sector_build_bag(void);
+uint8_t sector_check_debug(pNEMO_BACKPACK sector);
+uint8_t sector_malloc_basic(void);
+uint8_t sector_malloc_adv(void);
+DWORD sector_get_proc_count(pNEMO_BACKPACK sector);
+uint16_t sector_get_memory_mb_info(pNEMO_BACKPACK sector);
+uint8_t sector_sleep_attemp(pNEMO_BACKPACK sector, DWORD time_milis);
+uint8_t sector_fake_loader(pNEMO_BACKPACK sector, char *dll_name);
+uint8_t sector_fake_loader_loop(pNEMO_BACKPACK sector, char *dll_name);
+
+#endif

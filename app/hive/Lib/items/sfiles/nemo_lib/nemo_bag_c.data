@@ -1,0 +1,605 @@
+#!name##Nemo_Bag_C
+#!itemType##sfile
+#!info##Nemo Bag C file.
+#!lang##c
+#!addNameComp##True
+
+
+#include "nemo_bag.h"
+#include "little_nemo_core.h"
+
+#include <stdio.h>
+
+static void nemo_clear_food_data(pNEMO_FOOD_DATA fdata) {
+    if (fdata->data) {
+        free(fdata->data);
+    }
+    free(fdata);
+}
+
+pNEMO_FOOD_DATA nemo_MakeFoodData(void) {
+    pNEMO_FOOD_DATA fdata = malloc(sizeof(NEMO_FOOD_DATA));
+    memset(fdata, 0, sizeof(NEMO_FOOD_DATA));
+    fdata->data = NULL;
+    fdata->clear = nemo_clear_food_data;
+    return fdata;
+}
+
+static void nemo_clear_food_data_list(pNEMO_FOOD_DATA_LIST flist) {
+    for (int i=0; i<flist->size; i++) {
+        flist->ptr[i]->clear(flist->ptr[i]);
+    }
+    flist->size = 0;
+    flist->index = 0;
+    free(flist->ptr);
+    free(flist);
+}
+
+void nemo_func_food_add_data(NTYPE_FoodFunc food_func, pNEMO_FOOD_DATA_LIST flist) {
+    if (flist->index >= flist->size) {
+        return;
+    }
+    pNEMO_FOOD_DATA fdata = food_func();
+    flist->ptr[flist->index] = fdata;
+    flist->index++;
+}
+
+pNEMO_FOOD_DATA_LIST nemo_MakeFoodDataList(uint16_t func_count) {
+    pNEMO_FOOD_DATA_LIST flist = malloc(sizeof(NEMO_FOOD_DATA_LIST));
+    memset(flist, 0, sizeof(NEMO_FOOD_DATA_LIST));
+    flist->size = func_count;
+    flist->ptr = malloc(func_count * sizeof(pNEMO_FOOD_DATA_LIST));
+    flist->index = 0;
+    flist->clear = nemo_clear_food_data_list;
+    flist->add = nemo_func_food_add_data;
+    return flist;
+}
+
+static void nemo_func_balloc_empty_mem(pNEMO_BACKPACK bag) {
+    BALLOC_empty_memory(bag->balloc);
+}
+
+static uint16_t nemo_func_key_length(uint16_t *key) {
+    uint16_t klen = 0;
+    while (key[klen] != 0) {
+        klen++;
+    }
+    return klen;
+}
+
+static void nemo_func_clear_single_buffer16(pNEMO_BAG_ITEM_S16_BUFFER buff) {
+    if (buff->ptr) {
+        free(buff->ptr);
+    }
+    free(buff);
+}
+
+pNEMO_BAG_ITEM_S16_BUFFER nemo_func_make_empty_buff16(uint16_t buff_size) {
+    pNEMO_BAG_ITEM_S16_BUFFER buff = malloc(sizeof(NEMO_BAG_ITEM_S16_BUFFER));
+    memset(buff, 0, sizeof(NEMO_BAG_ITEM_S16_BUFFER));
+    buff->ptr = malloc(buff_size * sizeof(uint16_t));
+    memset(buff->ptr, 0, buff_size * sizeof(uint16_t));
+    buff->size_e = buff_size;
+    buff->size_b = buff_size * sizeof(uint16_t);
+    buff->clear = nemo_func_clear_single_buffer16;
+    return buff;
+}
+
+static void nemo_func_clear_ekey(pNEMO_BAG_ITEM_KEY ekey) {
+    if (ekey->key) {
+        free(ekey->key);
+    }
+    free(ekey);
+}
+
+static void nemo_func_reset_ekey(pNEMO_BAG_ITEM_KEY ekey) {
+    if (ekey->key) {
+        free(ekey->key);
+    }
+    ekey->key = NULL;
+    ekey->size_b = 0;
+    ekey->size_e = 0;
+}
+
+pNEMO_BAG_ITEM_KEY nemo_func_make_empty_key(uint16_t key_len) {
+    pNEMO_BAG_ITEM_KEY ekey = malloc(sizeof(NEMO_BAG_ITEM_KEY));
+    memset(ekey, 0, sizeof(NEMO_BAG_ITEM_KEY));
+    if (key_len == 0) {
+        ekey->clear = nemo_func_clear_ekey;
+        ekey->key = NULL;
+        return ekey;
+    }
+    ekey->size_e = key_len;
+    ekey->size_b = key_len * sizeof(uint16_t);
+    uint16_t ekey_buff_size = ekey->size_b + sizeof(uint16_t);
+    ekey->key = malloc(ekey_buff_size);
+    memset(ekey->key, 0, ekey_buff_size);
+    ekey->clear = nemo_func_clear_ekey;
+    return ekey;
+}
+
+static void nemo_func_char_buff_reset(pNEMO_BAG_ITEM_CHAR_BUFFER cbuff) {
+    if (cbuff->ptr) {
+        free(cbuff->ptr);
+        cbuff->ptr = NULL;
+    }
+    cbuff->index = 0;
+    cbuff->size_b = 0;
+}
+
+static void nemo_func_char_buff_clear(pNEMO_BAG_ITEM_CHAR_BUFFER cbuff) {
+    if (cbuff->ptr) {
+        free(cbuff->ptr);
+    }
+    free(cbuff);
+}
+
+static uint8_t nemo_func_char_buff_build(uint16_t size, pNEMO_BAG_ITEM_CHAR_BUFFER cbuff) {
+    if (cbuff->ptr) {
+        cbuff->reset(cbuff);
+    }
+    cbuff->ptr = malloc(size);
+    if (!cbuff->ptr) {
+        return 0;
+    }
+    memset(cbuff->ptr, 0, size);
+    cbuff->index = 0;
+    cbuff->size_b = size;
+    return 1;
+}
+
+static pNEMO_BAG_ITEM_CHAR_BUFFER nemo_func_make_empty_char_buff(void) {
+    pNEMO_BAG_ITEM_CHAR_BUFFER cbuff = malloc(sizeof(NEMO_BAG_ITEM_CHAR_BUFFER));
+    memset(cbuff, 0, sizeof(NEMO_BAG_ITEM_CHAR_BUFFER));
+    cbuff->ptr = NULL;
+    cbuff->reset = nemo_func_char_buff_reset;
+    cbuff->clear = nemo_func_char_buff_clear;
+    cbuff->build = nemo_func_char_buff_build;
+    return cbuff;
+}
+
+static void nemo_func_wchar_buff_reset(pNEMO_BAG_ITEM_WCHAR_BUFFER wbuff) {
+    if (wbuff->ptr) {
+        free(wbuff->ptr);
+        wbuff->ptr = NULL;
+    }
+    wbuff->index = 0;
+    wbuff->size_b = 0;
+    wbuff->size_e = 0;
+}
+
+static void nemo_func_wchar_buff_clear(pNEMO_BAG_ITEM_WCHAR_BUFFER wbuff) {
+    if (wbuff->ptr) {
+        free(wbuff->ptr);
+    }
+    free(wbuff);
+}
+
+static uint8_t nemo_func_wchar_buff_build(uint16_t element_size, pNEMO_BAG_ITEM_WCHAR_BUFFER wbuff) {
+    wbuff->reset(wbuff);
+    uint16_t bytes_size = element_size * sizeof(WCHAR) + (NEMO_BACKPACK_BUFFER_WCHAR_ADD_ZERO * sizeof(WCHAR));
+    wbuff->ptr = malloc(bytes_size);
+    if (!wbuff->ptr) {
+        return 0;
+    }
+    memset(wbuff->ptr, 0, bytes_size);
+    wbuff->index = 0;
+    wbuff->size_b = bytes_size;
+    wbuff->size_e = element_size + NEMO_BACKPACK_BUFFER_WCHAR_ADD_ZERO;
+    return 1;
+}
+
+static pNEMO_BAG_ITEM_WCHAR_BUFFER nemo_func_make_empty_wchar_buff(void) {
+    pNEMO_BAG_ITEM_WCHAR_BUFFER wbuff = malloc(sizeof(NEMO_BAG_ITEM_WCHAR_BUFFER));
+    memset(wbuff, 0, sizeof(NEMO_BAG_ITEM_WCHAR_BUFFER));
+    wbuff->ptr = NULL;
+    wbuff->build = nemo_func_wchar_buff_build;
+    wbuff->reset = nemo_func_wchar_buff_reset;
+    wbuff->clear = nemo_func_wchar_buff_clear;
+    return wbuff;
+}
+
+static void nemo_func_update_ekey(uint16_t *ekey, pNEMO_BACKPACK bag) {
+    bag->EKEY->clear(bag->EKEY);
+    uint16_t key_len = nemo_func_key_length(ekey);
+    bag->EKEY = nemo_func_make_empty_key(key_len);
+    memcpy(bag->EKEY->key, ekey, bag->EKEY->size_b);
+}
+
+static void nemo_func_update_str_key(uint16_t *str_key, pNEMO_BACKPACK bag) {
+    bag->STR_KEY->clear(bag->STR_KEY);
+    uint16_t key_len = nemo_func_key_length(str_key);
+    bag->STR_KEY = nemo_func_make_empty_key(key_len);
+    memcpy(bag->STR_KEY->key, str_key, bag->STR_KEY->size_b);
+}
+
+static void nemo_func_clear_raw_item(pNEMO_BAG_ITEM_IRAW raw_item) {
+    if (raw_item->raw) {
+        free(raw_item->raw);
+    }
+    free(raw_item);
+}
+
+static void nemo_func_reset_raw_item(pNEMO_BAG_ITEM_IRAW raw_item) {
+    if (raw_item->raw) {
+        free(raw_item->raw);
+    }
+    raw_item->raw = NULL;
+    raw_item->size_b = 0;
+    raw_item->size_e = 0;
+}
+
+pNEMO_BAG_ITEM_IRAW nemo_func_make_empty_raw_item(void) {
+    pNEMO_BAG_ITEM_IRAW raw_item = malloc(sizeof(NEMO_BAG_ITEM_IRAW));
+    memset(raw_item, 0, sizeof(NEMO_BAG_ITEM_IRAW));
+    raw_item->raw = NULL;
+    raw_item->clear = nemo_func_clear_raw_item;
+    raw_item->reset = nemo_func_reset_raw_item;
+    return raw_item;
+}
+
+static void nemo_func_update_raw_item(NTYPE_FoodFunc food_func, pNEMO_BAG_ITEM_IRAW target, pNEMO_BACKPACK bag) {
+    target->reset(target);
+    pNEMO_FOOD_DATA fdata = food_func();
+    target->size_b = fdata->b_size;
+    target->size_e = fdata->e_size;
+    target->raw = malloc(target->size_b);
+    memset(target->raw, 0, target->size_b);
+    memcpy(target->raw, fdata->data, target->size_b);
+    fdata->clear(fdata);
+}
+
+static void* nemo_func_get_peb(pNEMO_BACKPACK bag) {
+    if (!bag->RAW_imem_mod_list->raw) {
+        return NULL;
+    }
+    if (!bag->EKEY->key) {
+        return NULL;
+    }
+    if (bag->EKEY->key[0] == 0) {
+    }
+    bag->EmptyBalloc(bag);
+    void *addr_peb = NemoGetPeb(bag->RAW_imem_mod_list->raw, bag->EKEY->key, bag->balloc);
+    return addr_peb;
+}
+
+static void* nemo_func_find_dll(uint16_t *dll_name, pNEMO_BACKPACK bag) {
+    bag->EmptyBalloc(bag);
+    void *addr = NemoFindDll(bag->EKEY->key, bag->RAW_imem_mod_list->raw, dll_name, bag->balloc);
+    bag->EmptyBalloc(bag);
+    return addr;
+}
+
+static uint8_t nemo_func_update_raw_from_list(NTYPE_FoodListFunc ff_list, pNEMO_BAG_ITEM_IRAW raw_item, pNEMO_BACKPACK bag) {
+    pNEMO_FOOD_DATA_LIST flist = ff_list();
+    uint8_t return_flag = 0;
+    for (int i=0; i<flist->index; i++) {
+        void *addr = bag->FindDll(flist->ptr[i]->data, bag);
+        if (!addr) {
+            continue;
+        }
+        pNEMO_FOOD_DATA target = flist->ptr[i];
+        //raw_item->clear(raw_item);
+        //raw_item = nemo_func_make_empty_raw_item();
+        nemo_func_reset_raw_item(raw_item);
+        raw_item->size_b = flist->ptr[i]->b_size;
+        raw_item->size_e = flist->ptr[i]->e_size;
+        raw_item->raw = malloc(raw_item->size_b);
+        memset(raw_item->raw, 0, raw_item->size_b);
+        memcpy(raw_item->raw, target->data, raw_item->size_b);
+        return_flag = 1;
+        break;
+    }
+    flist->clear(flist);
+    return return_flag;
+}
+
+static void* nemo_func_find_dll2(NTYPE_FoodFunc food_func, pNEMO_BACKPACK bag) {
+    pNEMO_FOOD_DATA fdata = food_func();
+    bag->EmptyBalloc(bag);
+    void *addr = NemoFindDll(bag->EKEY->key, bag->RAW_imem_mod_list->raw, fdata->data, bag->balloc);
+    bag->EmptyBalloc(bag);
+    fdata->clear(fdata);
+    return addr;
+}
+
+static void* nemo_func_get_func_from_addr(uint16_t *fname, void *dll_addr, pNEMO_BACKPACK bag) {
+    bag->EmptyBalloc(bag);
+    void *addr = NemoFindFunc(fname, dll_addr, bag->EKEY->key, bag->RAW_rva_exp_tab->raw, bag->balloc);
+    bag->EmptyBalloc(bag);
+    return addr;
+}
+
+static void* nemo_func_get_func_from_raw(uint16_t *fname, uint16_t *dll_name, pNEMO_BACKPACK bag) {
+    bag->EmptyBalloc(bag);
+    void *addr = NemoFindFunc2(fname, dll_name, bag->EKEY->key, bag->RAW_rva_exp_tab->raw, bag->RAW_imem_mod_list->raw, bag->balloc);
+    bag->EmptyBalloc(bag);
+    return addr;
+}
+
+static void* nemo_func_get_func_from_food(NTYPE_FoodFunc food_func, void *dll_addr, pNEMO_BACKPACK bag) {
+    bag->EmptyBalloc(bag);
+    pNEMO_FOOD_DATA fdata = food_func();
+    void *addr = NemoFindFunc(fdata->data, dll_addr, bag->EKEY->key, bag->RAW_rva_exp_tab->raw, bag->balloc);
+    bag->EmptyBalloc(bag);
+    fdata->clear(fdata);
+    return addr;
+}
+
+
+static char* nemo_func_decode_char(uint16_t *enc_data, uint16_t data_size, pNEMO_BACKPACK bag) {
+    if (bag->STR_KEY->size_b == 0) {
+        return NULL;
+    }
+    int key_id = 0;
+    bag->BUFF_char->build(data_size + 1, bag->BUFF_char);
+    for (int i=0; i<data_size; i++) {
+        if (key_id == bag->STR_KEY->size_e) {
+            key_id = 0;
+        }
+        bag->BUFF_char->ptr[i] = enc_data[i] - bag->STR_KEY->key[key_id];
+        key_id++;
+        bag->BUFF_char->index++;
+    }
+    bag->BUFF_char->size_b = data_size + 1;
+    return bag->BUFF_char->ptr;
+}
+
+static char* nemo_func_decode_char2(NTYPE_FoodFunc food_func, pNEMO_BACKPACK bag) {
+    if (bag->STR_KEY->size_b == 0) {
+        return NULL;
+    }
+    pNEMO_FOOD_DATA fdata = food_func();
+    bag->BUFF_char->build(fdata->b_size + 1, bag->BUFF_char);
+    int key_id = 0;
+    for (int i=0; i<fdata->e_size; i++) {
+        if (key_id == bag->STR_KEY->size_e) {
+            key_id = 0;
+        }
+        bag->BUFF_char->ptr[i] = fdata->data[i] - bag->STR_KEY->key[key_id];
+        key_id++;
+        bag->BUFF_char->index++;
+    }
+    bag->BUFF_char->size_b = fdata->b_size + 1;
+    fdata->clear(fdata);
+    return bag->BUFF_char->ptr;
+}
+
+static WCHAR* nemo_func_decode_wchar(uint16_t *enc_data, uint16_t ele_size, pNEMO_BACKPACK bag) {
+    NTypeMultiByteToWideChar mbyte = NULL;
+    if (bag->addr_mbyte2wchar) {
+        mbyte = bag->addr_mbyte2wchar;
+        goto LABEL_DECODE;
+    }
+    if (bag->RAW_k32->size_b == 0 || bag->RAW_mbyte2wchar->size_b == 0) {
+        return NULL;
+    }
+    mbyte = bag->GetFuncFRaw(bag->RAW_mbyte2wchar->raw, bag->RAW_k32->raw, bag);
+    if (!mbyte) {
+        return NULL;
+    }
+
+    LABEL_DECODE:
+        char *cbuff = bag->DecodeText2(enc_data, ele_size, bag);
+        bag->BUFF_wchar->build(ele_size, bag->BUFF_wchar);
+        mbyte(65001, 0, cbuff, -1, bag->BUFF_wchar->ptr, bag->BUFF_wchar->size_b);
+        bag->BUFF_wchar->index = wcslen(bag->BUFF_wchar->ptr);
+        return bag->BUFF_wchar->ptr;
+}
+
+static void* nemo_func_load_dll_basic(NTYPE_FoodFunc food_func, pNEMO_BACKPACK bag) {
+    NTypeLoadLibraryA lla = NULL;
+    void *k32;
+    if (!bag->addr_k32) {
+        if (bag->RAW_k32->size_b == 0) {
+            return NULL;
+        }
+        k32 = bag->FindDll(bag->RAW_k32->raw, bag);
+        if (!k32) {
+            return 0;
+        }
+    }
+    else {
+        k32 = bag->addr_k32;
+    }
+
+    if (!bag->addr_load_liba) {
+        if (bag->RAW_load_liba->size_b == 0) {
+            return NULL;
+        }
+        lla = bag->GetFuncFAddr(bag->RAW_load_liba->raw, k32, bag);
+        if (!lla) {
+            return 0;
+        }
+    }
+    else {
+        lla = bag->addr_load_liba;
+    }
+    char *dll_name = bag->DecodeText(food_func, bag);
+    if (!dll_name) {
+        return NULL;
+    }
+    void *dll_addr = lla(dll_name);
+    bag->BUFF_char->reset(bag->BUFF_char);
+    return dll_addr;
+}
+
+static void* nemo_func_load_ldr_std(uint16_t *dll_name, uint16_t element_size, pNEMO_BACKPACK bag) {
+    NTypeLdrLoadDll ldr_dll;
+    void *ntdll = NULL;
+    bag->LOG_last_load = 0;
+    if (!bag->addr_ntdll) {
+        if (bag->RAW_ntdll->size_b == 0) {
+            return NULL;
+        }
+        ntdll = bag->FindDll(bag->RAW_ntdll->raw, bag);
+        if (!ntdll) {
+            return NULL;
+        }
+    }
+    else {
+        ntdll = bag->addr_ntdll;
+    }
+    if (!bag->addr_load_ldr) {
+        if (bag->RAW_load_ldr->size_b == 0) {
+            return NULL;
+        }
+        ldr_dll = bag->GetFuncFAddr(bag->RAW_load_ldr->raw, ntdll, bag);
+        if (!ldr_dll) {
+            return NULL;
+        }
+    }
+    else {
+        ldr_dll = bag->addr_load_ldr;
+    }
+    bag->DecodeWchar(dll_name, element_size, bag);
+    if (!bag->BUFF_wchar->ptr) {
+        return NULL;
+    }
+    UNICODE_STRING unstr;
+    unstr.Buffer = bag->BUFF_wchar->ptr;
+    unstr.Length = bag->BUFF_wchar->size_b;
+    unstr.MaximumLength = bag->BUFF_wchar->size_b;
+    HMODULE dll_handle = NULL;
+    bag->LOG_last_load = ldr_dll(0, 0, &unstr, &dll_handle);
+    bag->BUFF_wchar->reset(bag->BUFF_wchar);
+    return dll_handle;
+}
+
+static void* nemo_func_load_ldr_func(NTYPE_FoodFunc food_func, pNEMO_BACKPACK bag) {
+    pNEMO_FOOD_DATA fdata = food_func();
+    void *ret_dll = nemo_func_load_ldr_std(fdata->data, fdata->e_size, bag);
+    fdata->clear(fdata);
+    return ret_dll;
+}
+
+
+static uint32_t nemo_func_get_syscall(void *faddr) {
+    unsigned char byte4 = ((unsigned char*)faddr)[4];
+    unsigned char byte5 = ((unsigned char*)faddr)[5];
+    if (byte5 == 0) {
+        return (uint32_t)byte4;
+    }
+    unsigned char *pfaddr = (unsigned char*)faddr;
+    uint16_t sys_byte = (uint16_t)((pfaddr[5] << 8 ) | pfaddr[4]);
+    return (uint32_t)sys_byte;
+}
+
+static void nemo_func_add_key_part(uint16_t kpart, pNEMO_BACKPACK bag) {
+    uint16_t nkey_size = bag->EKEY->size_e + 2;
+    uint16_t *nkey = malloc(nkey_size * sizeof(uint16_t));
+    nkey[0] = kpart;
+    memcpy((unsigned char*)nkey + 2, bag->EKEY->key, bag->EKEY->size_b);
+    nkey[bag->EKEY->size_e + 1] = 0x00;
+    bag->UpdateEkey(nkey, bag);
+    free(nkey);
+}
+
+static void nemo_func_add_str_key_part(uint16_t kpart, pNEMO_BACKPACK bag) {
+    uint16_t nkey_size = bag->STR_KEY->size_e + 2;
+    uint16_t *nkey = malloc(nkey_size * sizeof(uint16_t));
+    nkey[0] = kpart;
+    memcpy((unsigned char*)nkey + 2, bag->STR_KEY->key, bag->STR_KEY->size_b);
+    nkey[bag->STR_KEY->size_e + 1] = 0x00;
+    bag->UpdateStrKey(nkey, bag);
+    free(nkey);
+}
+
+static void nemo_func_update_ekey2(NTYPE_FoodFunc key_func, pNEMO_BACKPACK bag) {
+    pNEMO_FOOD_DATA fdata = key_func();
+    bag->UpdateEkey(fdata->data, bag);
+    fdata->clear(fdata);
+}
+
+static void nemo_func_update_str_key2(NTYPE_FoodFunc key_func, pNEMO_BACKPACK bag) {
+    pNEMO_FOOD_DATA fdata = key_func();
+    bag->UpdateStrKey(fdata->data, bag);
+    fdata->clear(fdata);
+}
+
+static void nemo_func_morph_key(uint16_t value, pNEMO_BAG_ITEM_KEY key, pNEMO_BACKPACK bag) {
+    for (int i=0; i<key->size_e; i++) {
+        key->key[i] += value;
+    }
+}
+
+
+
+static void nemo_func_clear_bag(pNEMO_BACKPACK bag) {
+    bag->BUFF_balloc->clear(bag->BUFF_balloc);
+    bag->BUFF_char->clear(bag->BUFF_char);
+    bag->BUFF_wchar->clear(bag->BUFF_wchar);
+    free(bag->balloc);
+    bag->EKEY->clear(bag->EKEY);
+    bag->STR_KEY->clear(bag->STR_KEY);
+    bag->RAW_rva_exp_tab->clear(bag->RAW_rva_exp_tab);
+    bag->RAW_imem_mod_list->clear(bag->RAW_imem_mod_list);
+    bag->RAW_k32->clear(bag->RAW_k32);
+    bag->RAW_kbase->clear(bag->RAW_kbase);
+    bag->RAW_ntdll->clear(bag->RAW_ntdll);
+    bag->RAW_load_liba->clear(bag->RAW_load_liba);
+    bag->RAW_mbyte2wchar->clear(bag->RAW_mbyte2wchar);
+    bag->RAW_load_ldr->clear(bag->RAW_load_ldr);
+    free(bag);
+
+}
+
+
+pNEMO_BACKPACK nemo_MakeEmptyBag(uint16_t buffers_size, uint16_t balloc_part_size) {
+    pNEMO_BACKPACK bag = malloc(sizeof(NEMO_BACKPACK));
+    memset(bag, 0, sizeof(NEMO_BACKPACK));
+    bag->Clear = nemo_func_clear_bag;
+
+    bag->BUFF_balloc = nemo_func_make_empty_buff16(buffers_size);
+    bag->d_balloc_part_size = balloc_part_size;
+
+    bag->balloc = lil_nemo_balloc_init_memory(bag->BUFF_balloc->ptr, bag->BUFF_balloc->size_e, balloc_part_size);
+    bag->EmptyBalloc = nemo_func_balloc_empty_mem;
+    bag->EKEY = nemo_func_make_empty_key(0);
+    bag->STR_KEY = nemo_func_make_empty_key(0);
+    bag->UpdateEkey = nemo_func_update_ekey;
+    bag->UpdateStrKey = nemo_func_update_str_key;
+
+    bag->BUFF_char = nemo_func_make_empty_char_buff();
+    bag->BUFF_wchar = nemo_func_make_empty_wchar_buff();
+
+    bag->RAW_rva_exp_tab = nemo_func_make_empty_raw_item();
+    bag->RAW_imem_mod_list = nemo_func_make_empty_raw_item();
+    bag->RAW_k32 = nemo_func_make_empty_raw_item();
+    bag->RAW_kbase = nemo_func_make_empty_raw_item();
+    bag->RAW_ntdll = nemo_func_make_empty_raw_item();
+    bag->RAW_load_liba = nemo_func_make_empty_raw_item();
+    bag->RAW_mbyte2wchar = nemo_func_make_empty_raw_item();
+    bag->RAW_load_ldr = nemo_func_make_empty_raw_item();
+    bag->UpdateRaw = nemo_func_update_raw_item;
+
+    bag->addr_k32 = NULL;
+    bag->addr_kbase = NULL;
+    bag->addr_ntdll = NULL;
+    bag->addr_load_liba = NULL;
+    bag->addr_mbyte2wchar = NULL;
+    bag->addr_load_ldr = NULL;
+
+    bag->FLAG_use_addr = 0;
+
+    bag->GetPEB = nemo_func_get_peb;
+    bag->FindDll = nemo_func_find_dll;
+    bag->FindDll2 = nemo_func_find_dll2;
+    bag->FindRaw = nemo_func_update_raw_from_list;
+    bag->GetFuncFAddr = nemo_func_get_func_from_addr;
+    bag->GetFuncFRaw = nemo_func_get_func_from_raw;
+    bag->GetFuncFFood = nemo_func_get_func_from_food;
+    bag->DecodeText = nemo_func_decode_char2;
+    bag->LoadLibA = nemo_func_load_dll_basic;
+    bag->DecodeText2 = nemo_func_decode_char;
+    bag->DecodeWchar = nemo_func_decode_wchar;
+    bag->LoadLdrDll = nemo_func_load_ldr_std;
+    bag->LoadLdrDll2 = nemo_func_load_ldr_func;
+    bag->GetSyscall = nemo_func_get_syscall;
+    bag->AddKeyPart = nemo_func_add_key_part;
+    bag->AddStrKeyPart = nemo_func_add_str_key_part;
+    bag->UpdateEkey2 = nemo_func_update_ekey2;
+    bag->UpdateStrKey2 = nemo_func_update_str_key2;
+    bag->MorphKey = nemo_func_morph_key;
+    return bag;
+}

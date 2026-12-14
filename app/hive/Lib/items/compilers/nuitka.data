@@ -19,7 +19,7 @@
     {% set __ONE_FILE = "--onefile" %}
 {% endif %}
 
-{% if NUT_gui %}
+{% if NUT_gui == "True" %}
     {% set __GUI_EXEC = "--windows-console-mode=disable" %}
 {% else %}
     {% set __GUI_EXEC = "" %}

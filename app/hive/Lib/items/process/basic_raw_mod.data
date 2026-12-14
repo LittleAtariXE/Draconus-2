@@ -1,0 +1,10 @@
+#!name##BasicRawMod
+#!itemType##Wprocess
+#!info##A template for creating worms that include a ‘Raw Module’ along with static and dynamic libraries.
+
+[BUILD_LIB]
+[PAYLOAD]
+[RAW_MODULE]
+[BUILD_CODE]
+[COMPILE]
+[DONE]
